@@ -485,6 +485,7 @@ svg{display:block}
 .endChars:before{display:none}
 
 /* 휴대폰 세로: 가로로 돌리기 안내 */
+.backGate{position:fixed;left:12px;bottom:12px;z-index:90;background:#22313f;color:#fff;text-decoration:none;font:700 15px/1 sans-serif;padding:10px 14px;border-radius:999px;opacity:.85}
 .rotateHint{display:none;position:fixed;inset:0;z-index:100;background:#fbfaf7;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:inherit;color:#1c2631;text-align:center;padding:24px}
 .rotateHint svg{width:96px;height:96px;color:#ff7a1a;animation:turn 1.8s ease-in-out infinite}
 .rotateHint b{font-size:24px;font-weight:900}.rotateHint span{font-size:16px;color:#7c8792;font-weight:600}
@@ -886,4 +887,6 @@ function checkTrace(){const A=curAct(),k=page-3,w=A.items[ti],s=inkScore(w),last
   const show=()=>openFb(ok,ok&&!last?()=>{ti++;drawTrace(A,k)}:null,ok&&!last?'다음 글자 ›':null);A.mode==='free'&&ok?setTimeout(show,1200):show()}
 function end(){screenEl.className='screen end';screenEl.innerHTML=`<h1>${L.end.title}</h1><p>${L.end.text}</p><div class="endChars">${L.end.chars.map(c=>`<img src="${IMG[c]}" alt="">`).join('')}</div><div class="banner">${L.end.banner}</div>${DECO_END}`}
 render();
+/* 게이트에서 같은 화면으로 열었을 때(#gate): 차시 목록으로 돌아가는 버튼 */
+if(location.hash==='#gate'){const a=document.createElement('a');a.href='../index.html';a.textContent='← 차시 목록';a.className='backGate';document.body.appendChild(a)}
 </script></body></html>

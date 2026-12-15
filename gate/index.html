@@ -177,11 +177,13 @@ const pad=n=>String(n).padStart(2,'0');
 
 /* 수업은 항상 새 창으로. 시안에 아직 없는 차시는 안내 페이지로 연다 */
 /* 한 파일 묶음에서는 안에 든 수업만 열 수 있다(사이트용 게이트는 모두 열림) */
-const ready=r=>!window.LESSONS||r.st==='open';
+const ready=r=>!(window.LESSONS||window.ONLY_OPEN)||r.st==='open';  // 보고용·아티팩트: 만든 차시만 열림
 function openLesson(id){const r=byId[id];if(!ready(r))return;
   // 한 파일 묶음(bundle.py)에서는 안에 든 수업을 새 창에 써 넣는다(이 파일과 같은 출처라 녹음도 됨)
   if(window.LESSONS){const html=r.st==='open'?LESSONS[r.file]:LESSONS['lessons/sample.html'].replace('/*__ROW__*/','const ROW='+JSON.stringify(r)+';');const w=window.open('','lesson-'+id);w.document.open();w.document.write(html);w.document.close();return}
-  window.open(r.st==='open'?r.file:'lessons/sample.html?id='+encodeURIComponent(id),'lesson-'+id)}
+  // 새 창이 막힌 곳(claude.ai 아티팩트 등)에서는 같은 화면에서 연다. #gate가 붙으면 수업에 '차시 목록' 버튼이 생긴다
+  const url=r.st==='open'?r.file:'lessons/sample.html?id='+encodeURIComponent(id);let w=null;try{w=window.open(url,'lesson-'+id)}catch(e){}
+  if(!w)location.href=r.st==='open'?url+'#gate':url}
 const asset=p=>window.ASSET&&ASSET[p]||p;
 const fname=r=>r.file.split('/').pop().replace('.html','');
 /* 목록 썸네일은 같은 틀로 통일, 모달에서는 실제 수업 첫 화면(있을 때) */
