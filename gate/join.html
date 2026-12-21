@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 반 한국어 과제 | 아이스크림</title>
+<link rel="stylesheet" href="class.css">
+<script src="items.js"></script>
+<script src="ks.js"></script>
+<style>
+body{background:#fff8f2;min-height:100vh}
+.jtop{display:flex;align-items:center;gap:14px;height:72px;padding:0 32px;background:#fff;border-bottom:1px solid var(--line)}
+.jtop .logo{font-size:30px}.jtop .t{font-size:17px;color:var(--ink2);padding-left:14px;border-left:1px solid var(--line2)}
+.jtop .sp{flex:1}.jtop .me{display:flex;align-items:center;gap:8px;font-size:16px}
+.jin{width:min(1120px,calc(100vw - 40px));margin:0 auto;padding:36px 0 60px}
+.jh{text-align:center}.jh small{display:inline-block;font-size:14px;color:var(--or);background:#fff;border:1px solid #ffd7bf;border-radius:999px;padding:5px 14px}
+.jh h1{margin:12px 0 6px;font-size:32px;font-weight:700;letter-spacing:-1px}.jh p{margin:0;color:var(--ink2);font-size:17px}
+.prof{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:18px 14px;margin-top:34px}
+.prof button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:18px;color:var(--ink)}
+.prof .cir{position:relative;width:104px;height:104px;border-radius:50%;background:#fff;border:2px solid #ffe0cc;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;color:var(--or);box-shadow:0 4px 12px rgba(254,94,2,.08);transition:.15s}
+.prof button:hover .cir,.prof button.on .cir{border-color:var(--or);background:var(--or-50);transform:translateY(-2px)}
+.pinBox{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center}.pinBox.on{display:flex}
+.pinCard{position:relative;width:380px;background:#fff;border-radius:20px;padding:34px 34px 28px;text-align:center}
+.pinCard .cir{width:96px;height:96px;margin:0 auto 10px;border-radius:50%;background:var(--or-50);color:var(--or);font-size:34px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.pinCard h3{margin:0;font-size:24px}
+.pins{display:flex;justify-content:center;gap:10px;margin:22px 0 8px}
+.pins input{width:56px;height:64px;border:2px solid var(--line2);border-radius:10px;text-align:center;font-size:30px;font-weight:600;font-family:inherit;outline:0}
+.pins input:focus{border-color:var(--or)}
+.pinMsg{min-height:22px;font-size:14px;color:var(--ink3)}.pinMsg.err{color:#d9472b}
+.go{width:100%;height:56px;margin-top:12px;border:0;border-radius:10px;background:var(--or);color:#fff;font-size:19px;font-weight:700}
+.go:disabled{background:#e4e4e4;color:#aaa}
+.jlist{display:flex;flex-direction:column;gap:12px;margin-top:30px}
+.jcard{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:center;padding:20px 24px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.jcard .ic{width:62px;height:62px;border-radius:14px;background:var(--as);color:var(--ac);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.jcard h4{margin:6px 0 4px;font-size:21px;font-weight:700}
+.jcard .mt{font-size:14px;color:var(--ink3)}
+.jcard .bt{height:52px;min-width:150px;border-radius:10px;border:0;background:var(--or);color:#fff;font-size:17px;font-weight:700}
+.jcard .bt.c{background:#fff;border:1px solid var(--or);color:var(--or)}
+.jcard .bt:disabled{background:#eee;color:#aaa;border:0}
+.jcard .res{font-size:14px;color:var(--ink2);text-align:right;margin-bottom:6px}.jcard .res b{color:var(--or);font-size:18px}
+.codeIn{display:flex;justify-content:center;gap:8px;margin-top:30px}
+.codeIn input{width:260px;height:56px;border:2px solid var(--line2);border-radius:10px;padding:0 16px;font-size:20px;font-family:inherit}
+.codeIn button{height:56px;padding:0 28px;border:0;border-radius:10px;background:var(--or);color:#fff;font-size:18px;font-weight:700}
+.x{position:absolute;right:14px;top:14px;width:40px;height:40px;border:0;background:none;font-size:22px;color:#555}
+</style>
+</head>
+<body>
+<div class="jtop"><span class="logo">i-Scream</span><span class="t">우리 반 한국어 과제</span><span class="sp"></span><span class="me" id="me"></span></div>
+<div class="jin" id="view"></div>
+<div class="pinBox" id="pinBox" onclick="if(event.target===this)closePin()"><div class="pinCard" id="pinCard"></div></div>
+<script>
+/* 학생 화면: 클래스 입장(이름 → 접속번호) → 받은 과제 → 수업(과제 모드)
+   주소: join.html?c=클래스 [&hw=과제] — 수업을 마치면 수업 화면이 이 주소(&me=번호)로 돌아온다. */
+const $ = id => document.getElementById(id), E = KS.esc, Q = new URLSearchParams(location.search);
+let C = Q.get('c') ? KS.classes().find(c => c.id === Q.get('c')) : null, pick = null;
+const SK = () => 'ks.me.' + C.id;
+const who = () => { const no = +sessionStorage.getItem(SK()); return C && C.members.find(m => m.no === no) };
+
+function codeView() {
+  $('me').innerHTML = '';
+  $('view').innerHTML = `<div class="jh"><small>클래스 입장</small><h1>클래스 코드를 넣어 주세요</h1><p>선생님이 알려 준 코드나 QR로 들어올 수 있어요.</p></div>
+  <div class="codeIn"><input id="code" placeholder="예: 교콘2팀" onkeydown="if(event.key==='Enter')findCode()"><button onclick="findCode()">입장</button></div><p id="cMsg" class="pinMsg err" style="text-align:center;margin-top:10px"></p>`
+}
+function findCode() { const v = $('code').value.trim(), c = KS.classes().find(c => c.code === v); if (!c) { $('cMsg').textContent = '그런 클래스가 없어요. 다시 확인해 주세요.'; return } location.search = '?c=' + c.id }
+
+function profView() {
+  $('me').innerHTML = '';
+  $('view').innerHTML = `<div class="jh"><small>${E(C.school)} · ${E(C.name)}</small><h1>내 이름을 눌러 주세요</h1><p>이름을 누르고 접속번호 4자리를 넣으면 과제를 풀 수 있어요.</p></div>
+  <div class="prof">${C.members.map(m => `<button onclick="openPin(${m.no})"><span class="cir">${m.no}</span>${E(m.name)}</button>`).join('')}</div>`
+}
+function openPin(no) {
+  pick = C.members.find(m => m.no === no);
+  $('pinCard').innerHTML = `<button class="x" onclick="closePin()" aria-label="닫기">✕</button><div class="cir">${pick.no}</div><h3>${E(pick.name)}</h3>
+  <div class="pins">${[0, 1, 2, 3].map(i => `<input inputmode="numeric" maxlength="1" aria-label="접속번호 ${i + 1}번째" oninput="pinIn(this,${i})" onkeydown="pinKey(event,${i})">`).join('')}</div>
+  <div class="pinMsg" id="pinMsg">접속번호를 넣어 주세요</div><button class="go" id="goBtn" disabled onclick="login()">학습 시작하기</button>`;
+  $('pinBox').classList.add('on'); setTimeout(() => document.querySelector('.pins input').focus(), 50)
+}
+function closePin() { $('pinBox').classList.remove('on') }
+const pins = () => [...document.querySelectorAll('.pins input')];
+function pinIn(el, i) { el.value = el.value.replace(/\D/g, '').slice(-1); if (el.value && i < 3) pins()[i + 1].focus(); $('goBtn').disabled = pins().some(x => !x.value); if (!$('goBtn').disabled) login() }
+function pinKey(e, i) { if (e.key === 'Backspace' && !pins()[i].value && i) pins()[i - 1].focus(); if (e.key === 'Enter' && !$('goBtn').disabled) login() }
+function login() {
+  const v = pins().map(x => x.value).join('');
+  if (v !== pick.pin) { $('pinMsg').textContent = '접속번호가 맞지 않아요. 다시 넣어 주세요.'; $('pinMsg').className = 'pinMsg err'; pins().forEach(x => x.value = ''); pins()[0].focus(); $('goBtn').disabled = true; return }
+  sessionStorage.setItem(SK(), pick.no); closePin(); listView()
+}
+function logout() { sessionStorage.removeItem(SK()); profView() }
+
+function listView() {
+  const m = who(); if (!m) return profView();
+  $('me').innerHTML = `<span class="ava">${E(m.name[0])}</span>${E(m.name)} <button class="ibtn s g" onclick="logout()">나가기</button>`;
+  const hs = KS.hws(C.id).filter(h => KS.targets(h).some(t => t.no === m.no) && KS.state(h) !== 'wait').sort((a, b) => (KS.state(a) === 'done') - (KS.state(b) === 'done') || a.end - b.end);
+  const only = Q.get('hw');
+  $('view').innerHTML = `<div class="jh"><small>${E(C.name)}</small><h1>${E(m.name)}, 반가워요!</h1><p>선생님이 보낸 과제예요. 다 풀면 ‘제출하기’를 눌러요.</p></div>
+  <div class="jlist">${hs.length ? hs.map(h => { const s = KS.sub(h.id, m.no), I = KS.items(h.file) || { items: [] }, sc = KS.score(s, I), st = KS.state(h);
+    const btn = st === 'done' ? `<button class="bt" disabled>마감됐어요</button>` : s && s.submittedAt ? `<button class="bt c" onclick="go('${h.id}')">다시 보기</button>` : s ? `<button class="bt" onclick="go('${h.id}')">이어서 하기</button>` : `<button class="bt" onclick="go('${h.id}')">시작하기</button>`;
+    return `<div class="jcard" data-a="${E(h.area)}" ${only === h.id ? 'style="border-color:var(--or);box-shadow:0 0 0 3px #ffe0cc"' : ''}><span class="ic">${E(h.area)}</span>
+      <div><span class="chip a">${E(h.grade)} · 수준 ${h.level}</span> <span class="chip g">${st === 'done' ? '종료' : KS.dday(h)}</span><h4>${E(h.title)}</h4><div class="mt">${KS.fmt(h.end)}까지 · 문항 ${I.items.length}개</div></div>
+      <div>${s ? `<div class="res">${s.submittedAt ? '제출 완료' : `${sc.done} / ${sc.all} 풀었어요`}${s.submittedAt && sc.total ? ` · <b>${sc.ok}</b> / ${sc.total}` : ''}</div>` : ''}${btn}</div></div>` }).join('')
+    : '<div class="empty">아직 받은 과제가 없어요.</div>'}</div>`
+}
+function go(id) {
+  const h = KS.hw(id), m = who();
+  const back = `../join.html?c=${C.id}&me=${m.no}`;
+  location.href = `${h.file}?hw=${h.id}&st=${m.no}&back=${encodeURIComponent(back)}`
+}
+addEventListener('storage', e => { if (C && e.key && e.key.startsWith('ks.') && who()) listView() });
+if (!C) codeView(); else if (who()) listView(); else profView();
+</script>
+</body>
+</html>

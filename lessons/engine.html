@@ -485,6 +485,17 @@ svg{display:block}
 .endChars:before{display:none}
 
 /* 휴대폰 세로: 가로로 돌리기 안내 */
+/* 과제 모드 상단 막대 */
+#hwBar{position:fixed;left:0;right:0;top:0;height:56px;z-index:95;display:flex;align-items:center;gap:16px;padding:0 18px;background:#fff;border-bottom:1px solid #e6e6e6;font-family:"Pretendard","Noto Sans KR",sans-serif;color:#222}
+#hwBar .hwX{width:36px;height:36px;border:0;background:none;font-size:20px;cursor:pointer;color:#555}
+#hwBar .hwT{font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32%}
+#hwBar .hwP{flex:1;height:8px;border-radius:999px;background:#eee;overflow:hidden}#hwBar .hwFill{display:block;height:100%;background:#fe5e02;width:0;transition:width .3s}
+#hwBar .hwN{font-size:15px;color:#999;white-space:nowrap}#hwBar .hwN b{color:#fe5e02;font-size:18px}
+#hwBar .hwSub{height:38px;padding:0 20px;border:0;border-radius:4px;background:#fe5e02;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+#hwDlg{display:none;position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.45);align-items:center;justify-content:center}#hwDlg.on{display:flex}
+#hwDlg .hwCard{background:#fff;border-radius:16px;padding:32px 36px 26px;min-width:340px;text-align:center;font-family:"Pretendard","Noto Sans KR",sans-serif}
+#hwDlg p{margin:0 0 22px;font-size:17px;line-height:1.6;color:#333}#hwDlg p b{color:#fe5e02}#hwDlg .hwBig{display:block;font-size:24px;font-weight:800;margin-bottom:6px;color:#222}
+#hwDlg .hwCard div{display:flex;gap:8px;justify-content:center}#hwDlg button{height:44px;padding:0 22px;border-radius:4px;border:1px solid #fe5e02;background:#fff;color:#fe5e02;font-size:15px;font-weight:600;cursor:pointer}#hwDlg button.p{background:#fe5e02;color:#fff}
 .backGate{position:fixed;left:12px;bottom:12px;z-index:90;background:#22313f;color:#fff;text-decoration:none;font:700 15px/1 sans-serif;padding:10px 14px;border-radius:999px;opacity:.85}
 .rotateHint{display:none;position:fixed;inset:0;z-index:100;background:#fbfaf7;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:inherit;color:#1c2631;text-align:center;padding:24px}
 .rotateHint svg{width:96px;height:96px;color:#ff7a1a;animation:turn 1.8s ease-in-out infinite}
@@ -514,7 +525,7 @@ const TAP=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 const SPK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
 const CHECK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 const TARGET=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`;
-function fit(){const W=document.documentElement.clientWidth,H=document.documentElement.clientHeight,s=Math.min(W/1600,H/900);wrap.style.transform=`translate(${(W-1600*s)/2}px,${(H-900*s)/2}px) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
+function fit(){const T=window.HWTOP||0,W=document.documentElement.clientWidth,H=document.documentElement.clientHeight-T,s=Math.min(W/1600,H/900);wrap.style.transform=`translate(${(W-1600*s)/2}px,${T+(H-900*s)/2}px) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
 let ttsId=0;
 function speak(t){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.82;
   const id=++ttsId;ttsMark(false);if(document.querySelector('.recCard')){u.onstart=()=>{if(id===ttsId)ttsMark(true)};u.onend=u.onerror=()=>{if(id===ttsId)ttsMark(false)}}
@@ -634,7 +645,7 @@ async function toggleRec(){if(rec&&rec.state==='recording'){rec.stop();return}
   rec=new MediaRecorder(recStream,type?{mimeType:type}:undefined);
   rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   rec.onstop=()=>{clearTimeout(recTimer);recStream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(recRaf);
-    if(REC[w])URL.revokeObjectURL(REC[w]);REC[w]=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType||type}));
+    if(REC[w])URL.revokeObjectURL(REC[w]);const recBlob=new Blob(chunks,{type:rec.mimeType||type});REC[w]=URL.createObjectURL(recBlob);if(HW.on)HW.recDone(k,A.items.indexOf(w),recBlob);
     const reveal=!recHere.has(w)&&(A.mode==='name'||A.mode==='qa');recHere.add(w);if(page-3===k&&curAct()===A&&A.items[ri]===w){drawRec(A,k);if(reveal)setTimeout(()=>speak(w),300)}};
   const t0=performance.now(),hist=[],all=[];let last=0;
   rec.start();stopMine();liveCard('live','녹음 중');const panel=document.querySelector('.recPanel');panel.classList.add('liveP');
@@ -886,6 +897,52 @@ function checkTrace(){const A=curAct(),k=page-3,w=A.items[ti],s=inkScore(w),last
   if(ok&&last)next.classList.remove('hide');
   const show=()=>openFb(ok,ok&&!last?()=>{ti++;drawTrace(A,k)}:null,ok&&!last?'다음 글자 ›':null);A.mode==='free'&&ok?setTimeout(show,1200):show()}
 function end(){screenEl.className='screen end';screenEl.innerHTML=`<h1>${L.end.title}</h1><p>${L.end.text}</p><div class="endChars">${L.end.chars.map(c=>`<img src="${IMG[c]}" alt="">`).join('')}</div><div class="banner">${L.end.banner}</div>${DECO_END}`}
+/* ===== 과제 모드(?hw=과제번호&st=학생번호&back=돌아갈 주소) =====
+   학생이 클래스로 들어와 풀 때 쓴다. 문항마다 정답 여부·시도 횟수·걸린 시간을 브라우저(localStorage)에 쌓고,
+   녹음과 따라 쓰기 그림은 IndexedDB에 둔다. 교사의 과제 리포트·학습 대시보드(gate/)가 같은 저장소를 읽는다.
+   문항 목록 규칙은 gate/make_items.py와 같아야 한다. */
+const HW=(()=>{const q=new URLSearchParams(location.search),hw=q.get('hw'),st=q.get('st');if(!hw||!st)return {on:false};
+  const KEY=`ks.sub.${hw}.${st}`,back=q.get('back')||'',items=[];
+  L.acts.forEach((a,k)=>{const lab=`활동${k+1} ${a.title}`;
+    if(a.type==='cards'||a.type==='example')items.push({id:`a${k}`,kind:'view'});
+    else if(a.type==='quiz')a.rounds.forEach((r,i)=>items.push({id:`a${k}r${i}`,kind:'q'}));
+    else if(a.type==='record')a.items.forEach((w,i)=>items.push({id:`a${k}w${i}`,kind:'rec'}));
+    else if(a.type==='trace')a.items.forEach((w,i)=>items.push({id:`a${k}w${i}`,kind:'ink'}));
+    else items.push({id:`a${k}`,kind:'q'})});
+  let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(!S)S={hw,st:+st,lesson:L.meta.id,startedAt:Date.now(),res:{}};
+  let t0=Date.now();
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}bar()};
+  /* 첫 시도의 정답 여부가 점수, 다시 풀어 맞히면 done만 켜진다 */
+  function mark(id,ok,extra){const r=S.res[id],now=Date.now();
+    if(!r)S.res[id]=Object.assign({ok,tries:1,done:ok!==false,ms:now-t0,at:now},extra||{});
+    else{r.tries++;if(ok!==false)r.done=true;Object.assign(r,extra||{});r.at=now}
+    t0=now;save()}
+  function put(id,val){try{const o=indexedDB.open('ks-media',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');
+    o.onsuccess=()=>{const tx=o.result.transaction('m','readwrite');tx.objectStore('m').put(val,`${hw}|${st}|${id}`)}}catch(e){}}
+  function cur(){const k=page-3,A=L.acts[k];if(!A)return null;return A.type==='quiz'?`a${k}r${qi}`:A.type==='trace'?`a${k}w${ti}`:A.type==='record'?`a${k}w${ri}`:`a${k}`}
+  const doneN=()=>items.filter(it=>S.res[it.id]&&S.res[it.id].done).length;
+  function bar(){const b=document.getElementById('hwBar');if(!b)return;const n=doneN();
+    b.querySelector('.hwN').innerHTML=`<b>${n}</b> / ${items.length}`;b.querySelector('.hwFill').style.width=(n/items.length*100)+'%';
+    b.querySelector('.hwSub').textContent=S.submittedAt?'다시 제출하기':'제출하기'}
+  function score(){const sc=items.filter(it=>it.kind==='q'||it.kind==='ink');const ok=sc.filter(it=>S.res[it.id]&&S.res[it.id].ok===true).length;return {ok,total:sc.length}}
+  function submit(force){const left=items.length-doneN();
+    if(left&&!force){hwDlg(`아직 <b>${left}문항</b>을 풀지 않았어요.<br>그래도 제출할까요?`,[['더 풀기','HW.close()'],['제출하기','HW.submit(true)',1]]);return}
+    L.acts.forEach((a,k)=>{if(a.type==='record'&&a.mode==='review')a.items.forEach((w,i)=>{const id=`a${k}w${i}`;if(EVAL[w]){S.res[id]=S.res[id]||{ok:null,tries:0,done:false,ms:0};S.res[id].self=EVAL[w]}})});
+    S.submittedAt=Date.now();const c=score();S.score=c;save();
+    hwDlg(`<span class="hwBig">제출했어요!</span>${c.total?`맞힌 문항 <b>${c.ok}</b> / ${c.total}`:''}`,[['더 살펴보기','HW.close()'],['과제 목록으로','HW.leave()',1]])}
+  function hwDlg(html,btns){const d=document.getElementById('hwDlg');d.innerHTML=`<div class="hwCard"><p>${html}</p><div>${btns.map(([t,f,p])=>`<button class="${p?'p':''}" onclick="${f}">${t}</button>`).join('')}</div></div>`;d.classList.add('on')}
+  return {on:true,items,
+    mark(ok){if(page<3||page>6)return;const id=cur(),A=L.acts[page-3];if(!id)return;
+      if(A.type==='trace'){mark(id,ok,{});try{put(id,{type:'ink',data:tInk.toDataURL('image/png')})}catch(e){}}else mark(id,ok)},
+    view(k){const id=`a${k}`;if(!S.res[id])mark(id,null)},
+    recDone(k,i,blob){mark(`a${k}w${i}`,null,{rec:true});put(`a${k}w${i}`,{type:'audio',blob})},
+    submit,close(){document.getElementById('hwDlg').classList.remove('on')},
+    leave(){location.href=back||'about:blank'},
+    init(){window.HWTOP=56;document.body.insertAdjacentHTML('afterbegin',`<div id="hwBar"><button class="hwX" onclick="HW.leave()" aria-label="닫기">✕</button><span class="hwT">${L.title}</span><span class="hwP"><i class="hwFill"></i></span><span class="hwN"></span><button class="hwSub" onclick="HW.submit()">제출하기</button></div><div id="hwDlg"></div>`);bar();fit()}}})();
+if(HW.on){HW.init();const _beep=beep;beep=function(ok){_beep(ok);HW.mark(ok)};
+  const _render=render;render=function(){_render();if(page>=3&&page<=6&&L.acts[page-3].type==='cards')HW.view(page-3)};
+  const _ex=showExample;showExample=function(v){_ex(v);if(v)HW.view(page-3)}}
 render();
 /* 게이트에서 같은 화면으로 열었을 때(#gate): 차시 목록으로 돌아가는 버튼 */
 if(location.hash==='#gate'){const a=document.createElement('a');a.href='../index.html';a.textContent='← 차시 목록';a.className='backGate';document.body.appendChild(a)}

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 반 클래스 · 한국어 과제 | 아이스크림</title>
+<link rel="stylesheet" href="class.css">
+<script src="items.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="ks.js"></script>
+</head>
+<body>
+<div id="head"></div>
+<div class="in">
+  <div class="ptitle"><span>우리 반 클래스</span><small>다문화 학생 한국어 과제 보내기 · 학습 기록</small></div>
+  <div class="wrapC">
+    <aside class="side" id="side"></aside>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="foot"></div>
+<div id="dim" class="dim" onclick="closeM()"></div>
+<div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast"></div>
+<script>
+/* 교사 화면: 과제 · 구성원 · 학습 대시보드 + 과제 리포트(#r=과제번호)
+   #send=lessons/파일.html 로 들어오면 그 차시로 '과제 보내기' 창을 바로 연다(차시 목록의 '우리 반에 보내기'). */
+const $ = id => document.getElementById(id), E = KS.esc;
+let C = KS.cls(), tab = 'hw', areaF = '전체', lvTab = 'sub';
+$('head').innerHTML = KS.header('class'); $('foot').innerHTML = KS.footer();
+const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 1800) };
+const joinURL = (h) => new URL('join.html?c=' + C.id + (h ? '&hw=' + h.id : ''), location.href).href;
+const info = h => KS.items(h.file) || { items: [], acts: [] };
+
+/* ---------- 왼쪽 클래스 카드 ---------- */
+function side() {
+  const hs = KS.hws(C.id), open = hs.filter(h => KS.state(h) !== 'done').length;
+  $('side').innerHTML = `<div class="box ccard">
+    <div class="sc">${E(C.school)}</div>
+    <h3>${E(C.name)}<small>${ICON.people}${C.members.length}명</small></h3>
+    <div class="tc">${E(C.teacher)} 선생님</div>
+    <div class="cnts"><div class="o">진행 중<b>${open}</b></div><div>종료<b>${hs.length - open}</b></div></div>
+    <div class="ccode">클래스 코드 <b>${E(C.code)}</b><button class="qbtn" title="학생 입장 QR" onclick="qrM()">${ICON.qr}</button></div></div>
+  <button class="sideBtn" onclick="sendM()">＋ 과제 보내기</button>
+  <a class="sideBtn w" href="join.html?c=${C.id}" target="ks-join">학생 입장 화면 열기</a>
+  <div class="box note"><b>시안 안내</b><br>과제와 학습 기록은 이 브라우저에만 저장됩니다. 같은 브라우저에서 학생 입장 화면을 열어 풀면 이 화면에 바로 쌓입니다.</div>`
+}
+
+/* ---------- 오른쪽: 탭 ---------- */
+function main() {
+  const r = location.hash.match(/^#r=(\w+)/);
+  if (r && KS.hw(r[1])) return report(KS.hw(r[1]));
+  $('main').innerHTML = `<div class="ctabs">${[['hw', '과제'], ['mem', '구성원'], ['dash', '학습 대시보드']].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" onclick="tab='${k}';main()">${t}</button>`).join('')}</div><div id="tabBody"></div>`;
+  ({ hw: hwTab, mem: memTab, dash: dashTab })[tab]()
+}
+
+function hwCard(h) {
+  const st = KS.state(h), tg = KS.targets(h), I = info(h);
+  const subs = tg.map(m => KS.sub(h.id, m.no)).filter(s => s && s.submittedAt).length;
+  const badge = st === 'done' ? `<span class="dd end">종료</span>` : st === 'wait' ? `<span class="dd w">시작 전</span>` : `<span class="dd">${KS.dday(h)}</span>`;
+  return `<div class="box hw" data-a="${E(h.area)}">
+    <div class="lft">${badge}<div class="part">참여 인원<b>${subs}<small> / ${tg.length}</small></b><div class="pbar"><i style="width:${tg.length ? subs / tg.length * 100 : 0}%"></i></div></div></div>
+    <div><div class="crumb"><span class="chip a">${E(h.area)}</span><span>${E(h.grade)} · 수준 ${h.level} · ${E(h.unit)}</span></div>
+      <h5>${E(h.title)}</h5><div class="per">${KS.fmt(h.start)} ~ ${KS.fmt(h.end)} · 문항 ${I.items.length}개${h.targets ? ` · 받는 학생 ${tg.length}명` : ''}</div>
+      <div class="btns"><button class="ibtn s g" onclick="window.open('${E(h.file)}','lesson-view')">수업 보기</button><button class="ibtn s" onclick="location.hash='r=${h.id}'">리포트 보기</button></div></div>
+    <div class="rt"><button class="qbtn" title="이 과제 QR" onclick="qrM('${h.id}')">${ICON.qr}</button>
+      <div class="btns">${st === 'done' ? `<button class="ibtn s g" onclick="reopen('${h.id}')">다시 열기</button>` : `<button class="ibtn s g" onclick="dateM('${h.id}')">마감 변경</button><button class="ibtn s r" onclick="closeHw('${h.id}')">과제 종료</button>`}</div></div></div>`
+}
+function hwTab() {
+  let hs = KS.hws(C.id); if (areaF !== '전체') hs = hs.filter(h => h.area === areaF);
+  const by = s => hs.filter(h => KS.state(h) === s).sort((a, b) => a.end - b.end);
+  const on = by('open').concat(by('wait')), done = by('done').reverse();
+  $('tabBody').innerHTML = `<div class="bar1"><h4>진행 중인 과제<em>${on.length}</em></h4><span class="sp"></span>${['전체', '듣기', '말하기', '읽기', '쓰기'].map(a => `<button class="pill ${areaF === a ? 'on' : ''}" onclick="areaF='${a}';main()">${a}</button>`).join('')}</div>
+    ${on.length ? on.map(hwCard).join('') : `<div class="empty">진행 중인 과제가 없어요.<br><br><button class="ibtn f s" onclick="sendM()">＋ 과제 보내기</button></div>`}
+    <div class="bar1" style="margin-top:34px"><h4>종료된 과제<em>${done.length}</em></h4></div>
+    ${done.length ? done.map(hwCard).join('') : `<div class="empty">종료된 과제가 없어요.</div>`}`
+}
+
+/* ---------- 구성원 ---------- */
+function memTab() {
+  const hs = KS.hws(C.id);
+  $('tabBody').innerHTML = `<div class="bar1"><h4>구성원<em>${C.members.length}</em></h4><span class="sp"></span><small style="color:var(--ink3);font-size:13px">‘다문화 학생’을 켜 두면 과제를 보낼 때 그 학생들만 골라 보낼 수 있어요.</small></div>
+  <table class="t"><thead><tr><th style="width:70px">번호</th><th class="l">이름</th><th>접속번호</th><th>다문화 학생</th><th>받은 과제</th><th>제출</th></tr></thead><tbody>
+  ${C.members.map(m => { const got = hs.filter(h => KS.targets(h).some(x => x.no === m.no)), sub = got.filter(h => (KS.sub(h.id, m.no) || {}).submittedAt).length;
+    return `<tr><td>${String(m.no).padStart(2, '0')}</td><td class="l"><span class="ava">${E(m.name[0])}</span> ${E(m.name)}</td><td class="pin">${E(m.pin)}</td>
+    <td><button class="sw ${m.multi ? 'on' : ''}" aria-label="다문화 학생" onclick="toggleMulti(${m.no})"></button></td><td>${got.length}</td><td>${sub}</td></tr>` }).join('')}
+  </tbody></table>`
+}
+function toggleMulti(no) { const m = C.members.find(x => x.no === no); m.multi = !m.multi; KS.saveClass(C); main() }
+
+/* ---------- 리포트 계산 ---------- */
+function stats(h) {
+  const I = info(h), tg = KS.targets(h);
+  const rows = tg.map(m => { const s = KS.sub(h.id, m.no), sc = KS.score(s, I); return { m, s, sc, sub: !!(s && s.submittedAt), pct: sc.total ? sc.pct : null } });
+  const sub = rows.filter(r => r.sub), scored = sub.filter(r => r.pct !== null);
+  const avg = scored.length ? Math.round(scored.reduce((a, r) => a + r.pct, 0) / scored.length * 10) / 10 : null;
+  /* 활동별 정답률, 문항별 오답 수 */
+  const acts = I.acts.map((t, k) => { const its = I.items.filter(i => i.id.startsWith('a' + k) && (i.kind === 'q' || i.kind === 'ink'));
+    let ok = 0, n = 0; sub.forEach(r => its.forEach(i => { const x = r.s.res[i.id]; n++; if (x && x.ok === true) ok++ }));
+    const recs = I.items.filter(i => i.id.startsWith('a' + k) && i.kind === 'rec'); let rc = 0; sub.forEach(r => recs.forEach(i => { if (r.s.res[i.id] && r.s.res[i.id].rec) rc++ }));
+    return { t, k, pct: its.length && sub.length ? Math.round(ok / n * 100) : null, rec: recs.length ? { done: rc, all: recs.length * sub.length } : null } });
+  const wrong = I.items.filter(i => i.kind === 'q' || i.kind === 'ink').map(i => ({ i, n: sub.filter(r => { const x = r.s.res[i.id]; return !x || x.ok === false }).length })).sort((a, b) => b.n - a.n);
+  return { I, tg, rows, sub, avg, acts, wrong }
+}
+const itemLabel = (I, id) => { const m = id.match(/^a(\d+)(?:[rw](\d+))?$/); return `활동${+m[1] + 1}${m[2] !== undefined ? '-' + (+m[2] + 1) : ''}` };
+const lvTag = pct => { if (pct === null) return '<span class="lvTag" style="background:#f1f1f1;color:#888">채점 없음</span>'; const l = KS.LEVELS[KS.level(pct)]; return `<span class="lvTag" style="background:${l[3]};color:${l[2]}">${l[0]}</span>` };
+
+/* ---------- 과제 리포트 ---------- */
+function report(h) {
+  const S = stats(h), n = S.tg.length, sn = S.sub.length, pr = n ? Math.round(sn / n * 1000) / 10 : 0;
+  const rec = S.sub.reduce((a, r) => a + r.sc.rec, 0), ink = S.sub.reduce((a, r) => a + r.sc.ink, 0);
+  const mins = sn ? Math.round(S.sub.reduce((a, r) => a + r.sc.ms, 0) / sn / 6e4) : 0;
+  const lvRows = lvTab === 'sub' ? S.sub.filter(r => r.pct !== null) : [];
+  $('main').innerHTML = `<div class="rhead"><button class="back" onclick="location.hash=''" aria-label="뒤로">←</button><h2>과제 리포트</h2><span class="sp"></span>
+    <button class="ibtn s g" onclick="window.open('${E(h.file)}','lesson-view')">수업 보기</button><button class="ibtn s g" onclick="print()">인쇄</button><button class="ibtn s g" onclick="copyLink('${h.id}')">학생 링크 복사</button><button class="ibtn s r" onclick="delHw('${h.id}')">삭제</button></div>
+  <div class="rtitle" data-a="${E(h.area)}"><div style="flex:1"><div class="crumb" style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink3)"><span class="chip a">${E(h.area)}</span>${E(h.grade)} · 수준 ${h.level} · ${E(h.unit)}</div>
+    <h3>${E(h.title)} <span class="dd" style="vertical-align:middle;font-size:13px">${KS.state(h) === 'done' ? '종료' : KS.dday(h)}</span></h3>
+    <div class="per" style="font-size:13px;color:var(--ink3);margin-top:6px">${KS.fmt(h.start)} ~ ${KS.fmt(h.end)}</div></div>
+    <button class="qbtn" style="width:52px;height:52px" onclick="qrM('${h.id}')">${ICON.qr}</button></div>
+  <div class="kgrid">
+    <div class="box kcard"><h6>과제 참여율</h6>${KS.donut(pr, 'var(--or)')}<div class="two"><div class="o">● 제출<b>${sn}명</b></div><div>● 미제출<b>${n - sn}명</b></div></div></div>
+    <div class="box kcard"><h6>평균 정답률</h6>${KS.donut(S.avg ?? 0, '#3478c4')}<div class="kinfo">${S.avg === null ? '아직 채점할 제출이 없어요.' : `정답을 매기는 문항 ${S.I.items.filter(i => i.kind === 'q' || i.kind === 'ink').length}개의 첫 시도 기준이에요. 다시 풀어 맞힌 것은 ‘시도 횟수’로 따로 봅니다.`}</div></div>
+    <div class="mini"><div class="box">총 문항 수<b>${S.I.items.length}</b></div><div class="box">녹음 · 따라 쓰기 제출<b>${rec + ink}</b></div><div class="box">평균 학습 시간<b>${mins}<small style="font-size:14px">분</small></b></div>
+      <button class="box" onclick="wrongM('${h.id}')">가장 많이 틀린<br>문항 보기 <b style="font-size:18px">›</b></button></div></div>
+  <div class="sec"><h4>활동별 결과<small>어느 활동에서 막혔는지 봅니다</small></h4><div class="box abars">
+    ${S.acts.map(a => `<div class="abar"><span>활동${a.k + 1} ${E(a.t)}</span>${a.pct !== null ? `<span class="tr"><i style="width:${a.pct}%;background:${KS.LEVELS[KS.level(a.pct)][2]}"></i></span><b>${a.pct}%</b>` : a.rec ? `<span class="tr"><i style="width:${a.rec.all ? a.rec.done / a.rec.all * 100 : 0}%;background:#e5a12c"></i></span><b style="font-size:13px">녹음 ${a.rec.done}</b>` : `<span style="color:var(--ink3);font-size:13px">살펴보기 활동(채점 없음)</span><b></b>`}</div>`).join('')}</div></div>
+  <div class="sec"><h4>과제 학습 성취도 <button class="pill ${lvTab === 'sub' ? 'on' : ''}" onclick="lvTab='sub';main()">제출 ${sn}</button><button class="pill ${lvTab === 'no' ? 'on' : ''}" onclick="lvTab='no';main()">미제출 ${n - sn}</button>
+    <span class="lvl">정답률 40% 미만 어려워함 · 40~69% 학습필요 · 70~89% 학습완료 · 90% 이상 잘함</span></h4>
+    <div class="box">${lvTab === 'sub' ? `<div class="lv4">${KS.LEVELS.map((l, i) => { const who = lvRows.filter(r => KS.level(r.pct) === i);
+      return `<div><div class="h" style="color:${l[2]};border-color:${l[2]}">${l[0]} ${who.length}</div><div class="c" style="background:${l[3]};margin-top:6px">${who.length ? who.map(r => `<span>${String(r.m.no).padStart(2, '0')} ${E(r.m.name)}</span>`).join('') : '<em>없음</em>'}</div></div>` }).join('')}</div>`
+      : `<div class="lv4" style="grid-template-columns:1fr"><div class="c" style="background:#f6f6f6">${S.rows.filter(r => !r.sub).map(r => `<span>${String(r.m.no).padStart(2, '0')} ${E(r.m.name)}${r.s ? ' (푸는 중)' : ''}</span>`).join('') || '<em>모두 제출했어요</em>'}</div></div>`}</div></div>
+  <div class="sec"><h4>구성원별 학습 결과 <small>${sn} / ${n}</small></h4>
+  <table class="t"><thead><tr><th style="width:70px">번호</th><th class="l">이름</th><th>제출 일시</th><th>푼 문항</th><th>점수</th><th>성취 수준</th><th>학습 시간</th><th>개별 답안</th></tr></thead><tbody>
+  ${S.rows.slice().sort((a, b) => (b.sub - a.sub) || (!!b.s - !!a.s) || a.m.no - b.m.no).map(r => `<tr class="${r.s ? '' : 'no'}"><td>${String(r.m.no).padStart(2, '0')}</td><td class="l"><span class="ava">${E(r.m.name[0])}</span> ${E(r.m.name)}</td>
+    <td>${r.sub ? KS.fmt(r.s.submittedAt) : r.s ? '푸는 중' : '미제출'}</td><td>${r.s ? `${r.sc.done} / ${r.sc.all}` : '-'}</td>
+    <td>${r.s && r.sc.total ? `<b style="color:var(--or);font-size:17px">${r.sc.ok}</b> / ${r.sc.total} <small style="color:var(--ink3)">(${r.sc.pct}%)</small>` : '-'}</td>
+    <td>${r.sub ? lvTag(r.pct) : '-'}</td><td>${r.s ? Math.max(1, Math.round(r.sc.ms / 6e4)) + '분' : '-'}</td>
+    <td>${r.s ? `<button class="qbtn" style="margin:auto;width:36px;height:36px" title="개별 답안" onclick="ansM('${h.id}',${r.m.no})">${ICON.doc}</button>` : '-'}</td></tr>`).join('')}
+  </tbody></table></div>`
+}
+
+/* ---------- 학습 대시보드(클래스 통계) ---------- */
+function dashTab() {
+  const hs = KS.hws(C.id), all = hs.map(h => ({ h, S: stats(h) }));
+  const subs = all.flatMap(x => x.S.sub.map(r => ({ ...r, h: x.h })));
+  const sent = all.reduce((a, x) => a + x.S.tg.length, 0);
+  const part = sent ? Math.round(subs.length / sent * 100) : 0;
+  const sc = subs.filter(r => r.pct !== null), avg = sc.length ? Math.round(sc.reduce((a, r) => a + r.pct, 0) / sc.length) : null;
+  const mins = Math.round(subs.reduce((a, r) => a + r.sc.ms, 0) / 6e4);
+  const areaStat = a => { const x = subs.filter(r => r.h.area === a), y = x.filter(r => r.pct !== null);
+    return { n: x.length, pct: y.length ? Math.round(y.reduce((s, r) => s + r.pct, 0) / y.length) : null, rec: x.reduce((s, r) => s + r.sc.rec, 0), hw: hs.filter(h => h.area === a).length } };
+  const per = C.members.map(m => { const got = all.filter(x => x.S.tg.some(t => t.no === m.no)), mine = subs.filter(r => r.m.no === m.no);
+    const ar = {}; ['듣기', '말하기', '읽기', '쓰기'].forEach(a => { const y = mine.filter(r => r.h.area === a && r.pct !== null); ar[a] = y.length ? Math.round(y.reduce((s, r) => s + r.pct, 0) / y.length) : (mine.some(r => r.h.area === a) ? '✓' : null) });
+    const y = mine.filter(r => r.pct !== null), p = y.length ? Math.round(y.reduce((s, r) => s + r.pct, 0) / y.length) : null;
+    const missed = got.filter(x => KS.state(x.h) === 'done' && !mine.some(r => r.h.id === x.h.id)).length;
+    const last = mine.reduce((a, r) => Math.max(a, r.s.submittedAt), 0);
+    return { m, got: got.length, done: mine.length, ar, p, missed, last } });
+  const watch = per.filter(x => x.missed > 0 || (x.p !== null && x.p < 40));
+  const recent = subs.slice().sort((a, b) => b.s.submittedAt - a.s.submittedAt).slice(0, 8);
+  const heat = v => v === null ? '<span style="color:#ccc">-</span>' : v === '✓' ? '<span class="heat" style="background:#fdf4e2;color:#b07a12">녹음</span>' : `<span class="heat" style="background:${KS.LEVELS[KS.level(v)][3]};color:${KS.LEVELS[KS.level(v)][2]}">${v}%</span>`;
+  $('tabBody').innerHTML = `<div class="bar1"><h4>다문화 학습 대시보드</h4><span class="sp"></span><button class="ibtn s g" onclick="seed()">예시 기록 채우기</button><button class="ibtn s r" onclick="wipe()">기록 모두 지우기</button></div>
+  <div class="kpis"><div class="box"><small>보낸 과제</small><b>${hs.length}<small>개</small></b></div><div class="box"><small>평균 참여율</small><b>${part}<small>%</small></b></div>
+    <div class="box"><small>평균 정답률</small><b>${avg ?? '-'}<small>${avg === null ? '' : '%'}</small></b></div><div class="box"><small>누적 학습 시간</small><b>${mins}<small>분</small></b></div></div>
+  <div class="sec"><h4>영역별 결과</h4><div class="areas">${['듣기', '말하기', '읽기', '쓰기'].map(a => { const x = areaStat(a);
+    return `<div class="box" data-a="${a}"><h6>${a}</h6><b>${x.pct === null ? (x.rec ? `녹음 ${x.rec}개` : '-') : x.pct + '%'}</b><p>과제 ${x.hw}개 · 제출 ${x.n}건${a === '말하기' ? ' · 녹음은 선생님이 들어 보고 판단' : ''}</p></div>` }).join('')}</div></div>
+  <div class="sec dash2"><div><h4 style="margin:0 0 12px;font-size:18px">학생별 누적 기록</h4>
+    <table class="t"><thead><tr><th style="width:56px">번호</th><th class="l">이름</th><th>제출 / 받은 과제</th><th>듣기</th><th>말하기</th><th>읽기</th><th>쓰기</th><th>성취 수준</th><th>최근 학습</th></tr></thead><tbody>
+    ${per.map(x => `<tr class="${x.done ? '' : 'no'}"><td>${String(x.m.no).padStart(2, '0')}</td><td class="l">${E(x.m.name)}${x.m.multi ? ' <span class="chip g">다문화</span>' : ''}</td><td>${x.done} / ${x.got}</td>
+      ${['듣기', '말하기', '읽기', '쓰기'].map(a => `<td>${heat(x.ar[a])}</td>`).join('')}<td>${x.done ? lvTag(x.p) : '-'}</td><td style="font-size:12.5px;color:var(--ink3)">${x.last ? KS.fmt(x.last).slice(6) : '-'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div><h4 style="margin:0 0 12px;font-size:18px">살펴볼 학생</h4><div class="box watch">${watch.length ? watch.map(x => `<div><span class="ava">${E(x.m.name[0])}</span>${E(x.m.name)}<em>${[x.missed ? `마감 지난 과제 ${x.missed}개 미제출` : '', x.p !== null && x.p < 40 ? `정답률 ${x.p}%` : ''].filter(Boolean).join(' · ')}</em></div>`).join('') : '<div style="color:var(--ink3)">아직 없어요.</div>'}</div>
+      <h4 style="margin:24px 0 12px;font-size:18px">최근 제출</h4><div class="box recent">${recent.length ? recent.map(r => `<div><b>${E(r.m.name)}</b><span>${E(r.h.title)}</span><time>${KS.fmt(r.s.submittedAt).slice(6)}</time></div>`).join('') : '<div style="color:var(--ink3)">아직 없어요.</div>'}</div></div></div>`
+}
+function seed() { KS.seed(C.id); C = KS.cls(); render(); toast('예시 과제 4개와 학생 기록을 채웠어요') }
+function wipe() { if (!confirm('이 브라우저에 저장된 과제와 학습 기록을 모두 지울까요?')) return; KS.clearAll(); render(); toast('모두 지웠어요') }
+
+/* ---------- 모달 ---------- */
+function openM(html, w) { $('modal').innerHTML = html; $('modal').style.width = w ? `min(${w}px,calc(100vw - 40px))` : ''; $('modal').classList.add('on'); $('dim').classList.add('on') }
+function closeM() { $('modal').classList.remove('on'); $('dim').classList.remove('on') }
+addEventListener('keydown', e => { if (e.key === 'Escape') closeM() });
+
+let SEND = null;
+function sendM(file) {
+  const L = window.LESSON_ITEMS, files = Object.keys(L), now = new Date(), end = new Date(Date.now() + 7 * 864e5); end.setHours(23, 0, 0, 0);
+  SEND = { file: file && L[file] ? file : files[0], who: 'all', pick: new Set(C.members.map(m => m.no)) };
+  openM(`<div class="mHead"><h2>과제 보내기</h2><p>${E(C.name)} 클래스 구성원에게 한국어 차시를 과제로 보냅니다.</p><button class="x" onclick="closeM()" aria-label="닫기">✕</button></div>
+  <div class="mBody"><div class="frow"><label>차시</label><select id="fLesson" onchange="SEND.file=this.value">${['초1~2', '초3~4'].map(g => `<optgroup label="${g}">${files.filter(f => L[f].grade === g).map(f => `<option value="${f}" ${f === SEND.file ? 'selected' : ''}>[${L[f].area}] 수준 ${L[f].level} · ${E(L[f].title)} (문항 ${L[f].items.length})</option>`).join('')}</optgroup>`).join('')}</select></div>
+  <div class="frow"><label>받는 학생</label><div><div class="radio" id="fWho">${[['all', `전체 ${C.members.length}명`], ['multi', `다문화 학생만 ${C.members.filter(m => m.multi).length}명`], ['pick', '직접 고르기']].map(([k, t]) => `<button class="${k === 'all' ? 'on' : ''}" onclick="who('${k}')">${t}</button>`).join('')}</div><div class="mgrid" id="fPick" style="display:none"></div></div></div>
+  <div class="frow"><label>기간</label><div class="dates"><input type="datetime-local" id="fS" value="${KS.local(now)}"><span>~</span><input type="datetime-local" id="fE" value="${KS.local(end)}"></div></div></div>
+  <div class="mFoot"><small>학생은 클래스 QR(또는 링크)로 들어와 자기 이름을 누르고 접속번호를 넣어 풉니다.</small><button class="ibtn g" onclick="closeM()">취소</button><button class="ibtn f" onclick="doSend()">보내기</button></div>`)
+}
+function who(k) {
+  SEND.who = k; document.querySelectorAll('#fWho button').forEach((b, i) => b.classList.toggle('on', ['all', 'multi', 'pick'][i] === k));
+  if (k === 'multi' && !C.members.some(m => m.multi)) { toast('구성원 탭에서 다문화 학생을 먼저 표시해 주세요') }
+  const p = $('fPick'); p.style.display = k === 'pick' ? 'grid' : 'none';
+  if (k === 'pick') p.innerHTML = C.members.map(m => `<label class="${SEND.pick.has(m.no) ? 'on' : ''}"><input type="checkbox" ${SEND.pick.has(m.no) ? 'checked' : ''} onchange="SEND.pick[this.checked?'add':'delete'](${m.no});this.parentNode.classList.toggle('on',this.checked)">${m.no}. ${E(m.name)}</label>`).join('')
+}
+function doSend() {
+  const L = window.LESSON_ITEMS[SEND.file], s = new Date($('fS').value).getTime(), e = new Date($('fE').value).getTime();
+  if (!(e > s)) return toast('마감이 시작보다 뒤여야 해요');
+  const targets = SEND.who === 'all' ? null : SEND.who === 'multi' ? C.members.filter(m => m.multi).map(m => m.no) : [...SEND.pick];
+  if (targets && !targets.length) return toast('받는 학생을 한 명 이상 골라 주세요');
+  const h = KS.addHw({ id: KS.newId(), classId: C.id, file: SEND.file, lesson: L.id, title: L.title, unit: L.unit, area: L.area, grade: L.grade, level: L.level, start: s, end: e, targets, created: Date.now() });
+  tab = 'hw'; location.hash = ''; render(); qrM(h.id, true)
+}
+function qrM(id, justSent) {
+  const h = id && KS.hw(id), url = joinURL(h);
+  openM(`<div class="mHead"><h2>${justSent ? '과제를 보냈어요' : h ? '과제 QR' : '클래스 입장 QR'}</h2><p>${h ? E(h.title) + ' · ' + KS.fmt(h.end) + ' 마감' : E(C.name) + ' 클래스'}</p><button class="x" onclick="closeM()" aria-label="닫기">✕</button></div>
+  <div class="mBody"><div class="sent"><div class="qr">${KS.qr(url, 5)}</div><div><h3>클래스 코드 <span style="color:var(--or)">${E(C.code)}</span></h3>
+    <ol><li>학생이 태블릿·PC로 QR을 찍거나 링크로 들어가요.</li><li>자기 이름을 누르고 접속번호 4자리를 넣어요.</li><li>받은 과제를 풀고 ‘제출하기’를 눌러요.</li></ol>
+    <div class="lk"><input readonly value="${E(url)}"><button class="ibtn s" onclick="navigator.clipboard&&navigator.clipboard.writeText('${E(url)}');toast('링크를 복사했어요')">복사</button></div></div></div></div>
+  <div class="mFoot"><small>시안: 같은 브라우저에서 열어야 기록이 이 화면에 모입니다.</small><a class="ibtn" href="${E(url)}" target="ks-join">학생 화면 열기</a><button class="ibtn f" onclick="closeM()">확인</button></div>`, 640)
+}
+function dateM(id) {
+  const h = KS.hw(id);
+  openM(`<div class="mHead"><h2>마감 변경</h2><p>${E(h.title)}</p><button class="x" onclick="closeM()">✕</button></div><div class="mBody"><div class="frow"><label>기간</label><div class="dates"><input type="datetime-local" id="dS" value="${KS.local(h.start)}"><span>~</span><input type="datetime-local" id="dE" value="${KS.local(h.end)}"></div></div></div>
+  <div class="mFoot"><small></small><button class="ibtn g" onclick="closeM()">취소</button><button class="ibtn f" onclick="saveDate('${id}')">저장</button></div>`, 620)
+}
+function saveDate(id) { const s = new Date($('dS').value).getTime(), e = new Date($('dE').value).getTime(); if (!(e > s)) return toast('마감이 시작보다 뒤여야 해요'); KS.updHw(id, { start: s, end: e, closed: false }); closeM(); render(); toast('기간을 바꿨어요') }
+function closeHw(id) { if (!confirm('과제를 종료할까요? 학생은 더 이상 제출할 수 없어요.')) return; KS.updHw(id, { closed: true, end: Math.min(KS.hw(id).end, Date.now()) }); render(); toast('과제를 종료했어요') }
+function reopen(id) { dateM(id) }
+function delHw(id) { if (!confirm('과제와 학생 기록을 삭제할까요?')) return; KS.delHw(id); location.hash = ''; render(); toast('삭제했어요') }
+function copyLink(id) { const u = joinURL(KS.hw(id)); navigator.clipboard && navigator.clipboard.writeText(u); toast('학생 링크를 복사했어요') }
+function wrongM(id) {
+  const h = KS.hw(id), S = stats(h);
+  openM(`<div class="mHead"><h2>가장 많이 틀린 문항</h2><p>${E(h.title)} · 제출 ${S.sub.length}명 기준(첫 시도)</p><button class="x" onclick="closeM()">✕</button></div>
+  <div class="mBody">${S.sub.length ? `<table class="t"><thead><tr><th>문항</th><th class="l">활동</th><th>틀린 학생</th></tr></thead><tbody>${S.wrong.slice(0, 8).map(w => { const k = +w.i.id.match(/^a(\d+)/)[1];
+    return `<tr><td>${itemLabel(S.I, w.i.id)}</td><td class="l">${E(S.I.acts[k])}${w.i.kind === 'ink' ? ' (따라 쓰기)' : ''}</td><td><b style="color:#d9472b">${w.n}</b> / ${S.sub.length}</td></tr>` }).join('')}</tbody></table>` : '<div class="empty">아직 제출한 학생이 없어요.</div>'}</div>`, 640)
+}
+async function ansM(id, no) {
+  const h = KS.hw(id), I = info(h), s = KS.sub(id, no), m = C.members.find(x => x.no === no), sc = KS.score(s, I);
+  openM(`<div class="mHead"><h2>${E(m.name)} · 개별 답안</h2><p>${E(h.title)} · ${s.submittedAt ? KS.fmt(s.submittedAt) + ' 제출' : '푸는 중'} · 점수 ${sc.ok}/${sc.total}</p><button class="x" onclick="closeM()">✕</button></div>
+  <div class="mBody"><div class="ans" id="ansG">${I.acts.map((t, k) => `<div class="actT">활동${k + 1} ${E(t)}</div>` + I.items.filter(i => i.id.match(/^a(\d+)/)[1] == k).map(i => { const r = s.res[i.id];
+    const v = !r ? '<span class="na">안 함</span>' : i.kind === 'view' ? '<span class="ok">살펴봄</span>' : i.kind === 'rec' ? (r.rec ? '<span class="ok">녹음함</span>' : '<span class="na">녹음 안 함</span>') + (r.self ? ` · 스스로 ${r.self}` : '') : r.ok ? '<span class="ok">○ 맞힘</span>' : '<span class="bad">✕ 틀림</span>';
+    return `<div data-id="${i.id}"><div class="k">${itemLabel(I, i.id)}${r && r.tries > 1 ? ` · ${r.tries}번 시도` : ''}${r && r.ms ? ` · ${Math.max(1, Math.round(r.ms / 1000))}초` : ''}</div><div class="v">${v}</div></div>` }).join('')).join('')}</div></div>
+  <div class="mFoot"><small>녹음과 따라 쓰기는 학생이 푼 브라우저에 저장된 것만 보입니다.</small><button class="ibtn f" onclick="closeM()">닫기</button></div>`, 900);
+  for (const i of I.items.filter(i => i.kind === 'rec' || i.kind === 'ink')) {
+    const v = await KS.media(`${id}|${no}|${i.id}`), el = document.querySelector(`#ansG [data-id="${i.id}"]`); if (!v || !el) continue;
+    if (v.type === 'audio' && v.blob) el.insertAdjacentHTML('beforeend', `<audio controls src="${URL.createObjectURL(v.blob)}"></audio>`);
+    if (v.type === 'ink' && v.data) el.insertAdjacentHTML('beforeend', `<img alt="따라 쓴 글씨" src="${v.data}">`)
+  }
+}
+
+function render() { C = KS.cls(C.id); side(); main() }
+addEventListener('hashchange', () => { const m = location.hash.match(/^#send=(.+)$/); if (m) { sendM(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search) } else main() });
+addEventListener('storage', e => { if (e.key && e.key.startsWith('ks.')) render() });   // 다른 창(학생)이 제출하면 바로 반영
+render();
+{ const m = location.hash.match(/^#send=(.+)$/); if (m) { sendM(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search) } }
+</script>
+</body>
+</html>

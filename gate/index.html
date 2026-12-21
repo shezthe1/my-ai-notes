@@ -22,6 +22,7 @@ svg{display:block}
 .util{display:flex;justify-content:space-between;padding:12px 0 0;font-size:13px;color:var(--ink3)}
 .util span+span:before{content:"|";margin:0 9px;color:#ddd}
 .util .r{color:var(--ink);font-size:14px}
+.util .r a.cls{color:inherit;text-decoration:none}.util span+a:before,.util a+span:before{content:"|";margin:0 9px;color:#ddd}
 .util .r em{font-style:normal;color:var(--or)}
 .brand{display:flex;align-items:center;height:118px;position:relative}
 .logo{font-size:40px;font-weight:900;letter-spacing:-1px;font-family:"Arial Rounded MT Bold","Pretendard",sans-serif}
@@ -88,6 +89,8 @@ svg{display:block}
 .cm{margin-top:3px;font-size:13px;color:var(--ink3)}
 .cbtn{display:flex;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .cbtn button{flex:1;height:36px;border-radius:4px;border:1px solid var(--line2);background:#fff;font-size:14px;color:var(--ink2);display:flex;align-items:center;justify-content:center;gap:5px}
+.send{margin-top:6px;height:36px;border-radius:4px;border:1px dashed #ffb38a;background:var(--or-50);color:var(--or);font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px}
+.send:hover{border-style:solid}
 .cbtn button.go{border-color:var(--or);background:var(--or);color:#fff}
 /* 보고용 한 파일: 들어 있지 않은 차시는 회색으로 막는다 */
 .cbtn button.go:disabled,.ibtn.f:disabled{border-color:#ddd;background:#e9e9e9;color:#a6a6a6;cursor:not-allowed}
@@ -140,7 +143,7 @@ svg{display:block}
 </head>
 <body>
 <div class="in">
-  <div class="util"><div><span>아이스크림</span><span>교과서</span><span>AI디지털 교육자료</span><span>연수원</span><span>아이스크림몰</span><span>하이클래스</span><span>띵커벨</span><span>issamGPT</span></div><div class="r"><span>로그아웃</span><span>마이페이지</span><span><em>연수혜택</em></span><span>고객센터</span></div></div>
+  <div class="util"><div><span>아이스크림</span><span>교과서</span><span>AI디지털 교육자료</span><span>연수원</span><span>아이스크림몰</span><span>하이클래스</span><span>띵커벨</span><span>issamGPT</span></div><div class="r"><span>로그아웃</span><a class="cls" href="class.html">우리 반 클래스</a><span>마이페이지</span><span><em>연수혜택</em></span><span>고객센터</span></div></div>
   <div class="brand"><span class="logo">i-Scream</span><span class="gsearch"><i class="si"></i></span></div>
   <nav class="gnb"><span class="ham"><i></i><i></i><i></i></span><span>교과활동</span><span>평가자료</span><span>창의적 체험활동</span><span>쉬는 시간</span><span>자료실</span><span>쌤블로그</span><span>AI평어</span><span>학교자율시간</span><span class="on">기초학력관</span></nav>
 
@@ -177,6 +180,10 @@ const pad=n=>String(n).padStart(2,'0');
 
 /* 수업은 항상 새 창으로. 시안에 아직 없는 차시는 안내 페이지로 연다 */
 /* 한 파일 묶음에서는 안에 든 수업만 열 수 있다(사이트용 게이트는 모두 열림) */
+/* 클래스 과제 시안(class.html)이 함께 있을 때만: 만든 차시를 우리 반 과제로 보낸다 */
+const canSend=r=>!window.LESSONS&&!window.NO_CLASS&&r.st==='open';
+const SEND_IC='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>';
+function sendTo(id){const r=CATALOG.find(x=>x.id===id);location.href='class.html#send='+encodeURIComponent(r.file)}
 const ready=r=>!(window.LESSONS||window.ONLY_OPEN)||r.st==='open';  // 보고용·아티팩트: 만든 차시만 열림
 function openLesson(id){const r=byId[id];if(!ready(r))return;
   // 한 파일 묶음(bundle.py)에서는 안에 든 수업을 새 창에 써 넣는다(이 파일과 같은 출처라 녹음도 됨)
@@ -193,7 +200,7 @@ function thumb(r,shot=false){
 function card(r){return `<div class="card" data-a="${r.a}">${thumb(r)}
   <div class="meta1"><span class="chip">${r.lv}수준</span><span class="chip a">${r.a}</span></div>
   <div class="ct" onclick="preview('${r.id}')">${pad(r.n)}. ${r.t}</div><div class="cm">${r.theme} · ${r.codes.split(',')[0].trim().replace(/-\d+$/,'')}</div>
-  <div class="cbtn"><button onclick="preview('${r.id}')">${EYE}차시 정보</button><button class="go" onclick="openLesson('${r.id}')"${ready(r)?'':' disabled title="보고용 시안에 들어 있지 않은 차시예요"'}>${EXT}수업 열기</button></div></div>`}
+  <div class="cbtn"><button onclick="preview('${r.id}')">${EYE}차시 정보</button><button class="go" onclick="openLesson('${r.id}')"${ready(r)?'':' disabled title="보고용 시안에 들어 있지 않은 차시예요"'}>${EXT}수업 열기</button></div>${canSend(r)?`<button class="send" onclick="sendTo('${r.id}')">${SEND_IC}우리 반에 과제로 보내기</button>`:''}</div>`}
 
 function draw(){
   gtabs.innerHTML=GRADES.map(g=>`<button class="${S.g===g?'on':''}" onclick="S.g='${g}';draw()">${g} <small>(${g.slice(1).replace('~','·')}학년)</small></button>`).join('');
