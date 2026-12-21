@@ -92,16 +92,24 @@ function listView() {
   const hs = KS.hws(C.id).filter(h => KS.targets(h).some(t => t.no === m.no) && KS.state(h) !== 'wait').sort((a, b) => (KS.state(a) === 'done') - (KS.state(b) === 'done') || a.end - b.end);
   const only = Q.get('hw');
   $('view').innerHTML = `<div class="jh"><small>${E(C.name)}</small><h1>${E(m.name)}, 반가워요!</h1><p>선생님이 보낸 과제예요. 다 풀면 ‘제출하기’를 눌러요.</p></div>
-  <div class="jlist">${hs.length ? hs.map(h => { const s = KS.sub(h.id, m.no), I = KS.items(h.file) || { items: [] }, sc = KS.score(s, I), st = KS.state(h);
+  <div class="jlist">${hs.length ? hs.map(h => { if (h.kind === 'diag') return diagCard(h, m); const s = KS.sub(h.id, m.no), I = KS.items(h.file) || { items: [] }, sc = KS.score(s, I), st = KS.state(h);
     const btn = st === 'done' ? `<button class="bt" disabled>마감됐어요</button>` : s && s.submittedAt ? `<button class="bt c" onclick="go('${h.id}')">다시 보기</button>` : s ? `<button class="bt" onclick="go('${h.id}')">이어서 하기</button>` : `<button class="bt" onclick="go('${h.id}')">시작하기</button>`;
     return `<div class="jcard" data-a="${E(h.area)}" ${only === h.id ? 'style="border-color:var(--or);box-shadow:0 0 0 3px #ffe0cc"' : ''}><span class="ic">${E(h.area)}</span>
       <div><span class="chip a">${E(h.grade)} · 수준 ${h.level}</span> <span class="chip g">${st === 'done' ? '종료' : KS.dday(h)}</span><h4>${E(h.title)}</h4><div class="mt">${KS.fmt(h.end)}까지 · 문항 ${I.items.length}개</div></div>
       <div>${s ? `<div class="res">${s.submittedAt ? '제출 완료' : `${sc.done} / ${sc.all} 풀었어요`}${s.submittedAt && sc.total ? ` · <b>${sc.ok}</b> / ${sc.total}` : ''}</div>` : ''}${btn}</div></div>` }).join('')
     : '<div class="empty">아직 받은 과제가 없어요.</div>'}</div>`
 }
+/* 한국어 진단: 결과(수준)는 보여 주지 않고, 영역마다 했는지만 보여 준다 */
+function diagCard(h, m) {
+  const s = KS.sub(h.id, m.no), st = KS.state(h), A = (s && s.areas) || {}, n = h.areas.filter(a => A[a] && A[a].done).length;
+  const btn = st === 'done' ? `<button class="bt" disabled>마감됐어요</button>` : s && s.submittedAt ? `<button class="bt" disabled>다 했어요</button>` : `<button class="bt" onclick="go('${h.id}')">${s ? '이어서 하기' : '시작하기'}</button>`;
+  return `<div class="jcard" data-a="진단" ${Q.get('hw') === h.id ? 'style="border-color:var(--or);box-shadow:0 0 0 3px #ffe0cc"' : ''}><span class="ic" style="background:#e8f1fb;color:#2f6fb2">진단</span>
+    <div><span class="chip a" style="background:#e8f1fb;color:#2f6fb2">${E(h.grade)}</span> <span class="chip g">${st === 'done' ? '종료' : KS.dday(h)}</span><h4>${E(h.title)}</h4><div class="mt">${KS.fmt(h.end)}까지 · ${h.areas.map(a => KS.DAREA[a] + (A[a] && A[a].done ? ' ✓' : '')).join(' · ')}</div></div>
+    <div>${s ? `<div class="res">${s.submittedAt ? '진단을 마쳤어요' : `${n} / ${h.areas.length} 영역 했어요`}</div>` : ''}${btn}</div></div>`
+}
 function go(id) {
   const h = KS.hw(id), m = who();
-  const back = `../join.html?c=${C.id}&me=${m.no}`;
+  const back = `${h.kind === 'diag' ? '' : '../'}join.html?c=${C.id}&me=${m.no}`;
   location.href = `${h.file}?hw=${h.id}&st=${m.no}&back=${encodeURIComponent(back)}`
 }
 addEventListener('storage', e => { if (C && e.key && e.key.startsWith('ks.') && who()) listView() });

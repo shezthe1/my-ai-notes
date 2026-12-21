@@ -125,6 +125,12 @@ svg{display:block}
 .mFoot .ibtn{height:48px;padding:0 26px;font-size:16px}
 
 /* 진단으로 찾기(모달 안) */
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:26px 32px 32px}
+.tool{display:flex;flex-direction:column;gap:8px;padding:24px;border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none;cursor:pointer;transition:.15s}
+.tool:hover{border-color:var(--or);box-shadow:0 6px 18px rgba(254,94,2,.1);transform:translateY(-2px)}
+.tool .ti{width:56px;height:56px;border-radius:14px;background:var(--or-50,#fff4ec);color:var(--or);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.tool b{font-size:19px}.tool small{font-size:14px;color:var(--ink2);line-height:1.6}.tool em{font-style:normal;font-size:12.5px;color:var(--ink3);margin-top:auto}
+.tool.off{opacity:.5;cursor:default;pointer-events:none}
 .dgrid{display:grid;grid-template-columns:380px 1fr;gap:28px;padding:26px 32px;overflow:auto}
 .drow{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .drow .an,.path .an{font-weight:600;color:var(--ac)}
@@ -150,7 +156,7 @@ svg{display:block}
   <div class="ptitle"><span class="off">수학</span><span class="bar"></span><span class="off">영어</span><span class="bar"></span><span>한국어</span><small>다문화 학생 한국어 학습</small></div>
 
   <div class="intro"><span class="ic" id="introIc"></span><p><b>진단 결과에 맞는 한국어 수업을 바로 열어요</b>한국어능력 초기진단(초1~6)의 성취수준 하나를 한 차시로 만들었어요. 차시를 누르면 수업이 <em>새 창</em>으로 열려요. 전자칠판에서는 F11로 전체 화면을 쓰세요.</p>
-    <button class="ibtn f" onclick="openDiag()"><i class="si"></i>진단 결과로 찾기</button><button class="ibtn">초기진단 도구 내려받기</button></div>
+    <button class="ibtn f" onclick="openDiag()"><i class="si"></i>진단 결과로 찾기</button><button class="ibtn" onclick="openTool()">진단도구</button></div>
 
   <div class="bigtabs" id="gtabs"></div>
   <div class="pills" id="atabs"></div>
@@ -227,6 +233,15 @@ function openDiag(){const g=S.g,LV=['미도달','1수준','2수준','3수준','4
   <div class="dgrid"><div><h4>① 영역별 진단 결과</h4>${AREAS.map(a=>`<div class="drow" data-a="${a}"><span class="an">${a}</span><div class="lvb">${LV.map((l,i)=>`<button class="${D.lv[a]===i?'on':''}" onclick="D.lv['${a}']=${i};openDiag()">${l}<small>${i===0?'1수준부터':i<4?`${i+1}수준부터`:'완료'}</small></button>`).join('')}</div></div>`).join('')}</div>
   <div><h4>② 이 순서로 수업하세요</h4>${AREAS.map(a=>{const lv=D.lv[a];if(lv>=4)return `<div class="path" data-a="${a}"><span class="an">${a}<small>4수준 도달</small></span><span style="color:var(--ink3);font-size:14px">모든 수준을 마쳤어요.</span></div>`;const rs=CATALOG.filter(r=>r.g===g&&r.a===a&&r.lv===lv+1).slice(0,4);return `<div class="path" data-a="${a}"><span class="an">${a}<small>${lv+1}수준 시작</small></span><div class="flow">${rs.map((r,i)=>(i?'<span class="ar">›</span>':'')+`<div class="step ${i?'':'first'}${ready(r)?'':' off'}" onclick="openLesson('${r.id}')">${i?'':'<span class="s">여기서 시작</span><br>'}${pad(r.n)}. ${r.t}</div>`).join('')}</div></div>`}).join('')}</div></div>`;
   showM()}
+/* [진단도구] 파일로 받기(체크리스트 PDF 묶음) / 온라인으로 진단하기(클래스로 보내 학생이 태블릿으로 풂) */
+const TOOL_ZIP='files/한국어능력진단도구(초등).zip';
+function openTool(){const on=!window.LESSONS&&!window.NO_CLASS;
+  modal.innerHTML=`<div class="mHead"><h2>한국어능력 초기진단 도구</h2><div class="id">초1~6 듣기·말하기·읽기·쓰기 체크리스트 진단도구예요.</div><button class="x" onclick="closeM()" aria-label="닫기">${CLOSE}</button></div>
+  <div class="tools"><a class="tool${window.LESSONS?' off':''}" ${window.LESSONS?'':`href="${TOOL_ZIP}" download="한국어능력진단도구(초등).zip"`}><span class="ti">${svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',30)}</span><b>파일로 받기</b><small>진단도구 PDF 12종(초1~6 · 4영역)을 압축 파일로 내려받아요. 선생님이 학생과 마주 앉아 체크리스트로 진단할 때 써요.</small><em>${window.LESSONS?'사이트에서 받을 수 있어요':'ZIP · 약 41MB'}</em></a>
+  <a class="tool${on?'':' off'}" ${on?'href="class.html#diag"':''}><span class="ti">${svg('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>',30)}</span><b>온라인으로 진단하기</b><small>학생에게 QR로 보내면 태블릿에서 혼자 풀어요. 영역마다 최대 12문항, 결과(수준)는 선생님 화면에만 보여요.</small><em>${on?'초1~2 먼저 제공 · 초3~6 준비 중':'사이트에서만 쓸 수 있어요'}</em></a></div>`;
+  showM()}
+const _p=new URLSearchParams(location.search);
+if(_p.get('dlv')){_p.get('dlv').split(',').forEach(x=>{const[a,l]=x.split(':');if(a in D.lv)D.lv[a]=+l});if(_p.get('g'))S.g=_p.get('g');setTimeout(openDiag,0)}
 function showM(){modal.classList.add('on');dim.classList.add('on')}
 function closeM(){modal.classList.remove('on');dim.classList.remove('on')}
 addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});

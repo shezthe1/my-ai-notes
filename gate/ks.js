@@ -73,6 +73,25 @@ const KS = (() => {
         })
       })
     },
+    /* ---------- 한국어 초기진단(diag.html) ----------
+       과제: { kind:'diag', bank:'g12', areas:['L','S','R','W'], file:'diag.html', ... }
+       기록: sub.areas[영역] = { resp:{코드:{ok:true|false|null, v:[고른 것], skip, ms, at}}, done:시각, end:'stop'|'all'|'quit' }
+             sub.judge[코드] = 'ok'|'no'  (교사 판정: 녹음·손글씨, 또는 자동 채점 고치기)
+       판정: 문항 = 자동 채점(여러 번 묻는 문항은 과반) 또는 교사 판정 → 수준 = 대표 문항 과반 도달
+             → 결과 = 1수준부터 이어서 도달한 가장 높은 수준(0이면 '1수준 미도달'). 학생 화면에는 보이지 않는다. */
+    DAREA: { L: '듣기', S: '말하기', R: '읽기', W: '쓰기' },
+    diagBank(h) { return (window.DIAG || {})[(h && h.bank) || 'g12'] },
+    diagRes(sub, area, bank) {
+      const A = sub && sub.areas && sub.areas[area], its = bank.items[area], J = (sub && sub.judge) || {}, ended = !!(A && A.done);
+      const st = {}; its.forEach(it => { const r = A && A.resp[it.c];
+        st[it.c] = J[it.c] || (r ? (r.ok === true ? 'ok' : r.ok === false ? 'no' : 'pend') : ended ? 'no' : 'none') });
+      const lv = [null]; for (let l = 1; l <= 4; l++) { const x = its.filter(i => i.lv === l), n = x.length, c = k => x.filter(i => st[i.c] === k).length;
+        const ok = c('ok'), no = c('no'), pend = c('pend'); lv.push({ n, ok, no, pend, s: ok * 2 > n ? 'ok' : (n - no) * 2 <= n ? 'no' : pend ? 'pend' : 'none' }) }
+      let level = 0; while (level < 4 && lv[level + 1].s === 'ok') level++;
+      const next = level < 4 ? lv[level + 1].s : 'ok';
+      return { st, lv, level, wait: next === 'pend' || (next === 'none' && !ended && !!A), pend: Object.values(st).filter(v => v === 'pend').length, started: !!A, done: ended }
+    },
+    putMedia(key, val) { return new Promise(res => { try { const o = indexedDB.open('ks-media', 1); o.onupgradeneeded = () => o.result.createObjectStore('m'); o.onsuccess = () => { const t = o.result.transaction('m', 'readwrite'); t.objectStore('m').put(val, key); t.oncomplete = () => res(true); t.onerror = () => res(false) }; o.onerror = () => res(false) } catch (e) { res(false) } }) },
     clearAll() { set('ks.hw', []); Object.keys(localStorage).filter(k => k.startsWith('ks.sub.')).forEach(k => localStorage.removeItem(k)); try { indexedDB.deleteDatabase('ks-media') } catch (e) { } }
   };
   return K

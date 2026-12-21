@@ -185,3 +185,31 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .toast.on{opacity:1}
 @media print{.util,.brand,.gnb,.side,.ctabs,.rhead .ibtn,.foot{display:none!important}.wrapC{display:block}}
 .ans>.actT{border:0;padding:0}
+/* ---------- 한국어 초기진단 ---------- */
+[data-a="진단"]{--ac:#2f6fb2;--as:#e8f1fb}
+.dlv{display:inline-block;min-width:74px;border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.dlv.l0{background:#fdecea;color:#c4382a}.dlv.l1{background:#fff3e0;color:#c26a00}.dlv.l2{background:#fff8d6;color:#9a7a00}.dlv.l3{background:#e7f6ee;color:#2f8a5a}.dlv.l4{background:#e5f0fc;color:#2c66b0}
+.dlv.wait{background:#fff;border:1px dashed #e5a12c;color:#b07a12}.dlv.ing{background:#f1f1f1;color:#777}
+.ddist{display:grid;grid-template-columns:80px repeat(5,1fr);gap:6px;align-items:center;font-size:14px}
+.ddist .h{font-size:12.5px;color:var(--ink3);text-align:center}.ddist .an{font-weight:700;color:var(--ac)}
+.ddist .c{height:38px;border-radius:8px;background:#f6f6f6;display:flex;align-items:center;justify-content:center;font-weight:700;color:#bbb}
+.ddist .c.n{color:var(--ink)}
+.dgrp{margin:18px 0 6px;display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+.dgrp .an{color:var(--ac)}
+.dlvh{margin:12px 0 6px;font-size:14px;font-weight:700;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.ditem{display:grid;grid-template-columns:92px 1fr auto;gap:14px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}
+.ditem.skip{background:#fafafa;color:var(--ink3)}
+.ditem .cd{font-size:12.5px;color:var(--ink3);font-weight:700}
+.ditem .q{font-size:15px;font-weight:600}.ditem .q small{display:block;font-weight:400;color:var(--ink3);font-size:13px;margin-top:3px}
+.ditem .an2{font-size:14px;color:var(--ink2);margin-top:6px}
+.ditem audio{height:34px;margin-top:6px;display:block}
+.ditem img.ink{max-width:360px;max-height:160px;border:1px solid var(--line);border-radius:8px;margin-top:6px;display:block;background:#fff}
+.ditem .ex{font-size:13px;color:#2f6fb2;background:#f2f7fd;border-radius:6px;padding:6px 9px;margin-top:6px}
+.jd{display:flex;gap:6px;align-items:center}
+.jd button{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:#fff;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.jd button.ok.on{background:#2f8a5a;border-color:#2f8a5a;color:#fff}.jd button.no.on{background:#c4382a;border-color:#c4382a;color:#fff}
+.st{font-size:13px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.st.ok{background:#e7f6ee;color:#2f8a5a}.st.no{background:#fdecea;color:#c4382a}.st.pend{background:#fff3e0;color:#c26a00}.st.none{background:#f1f1f1;color:#999}
+.chk{display:flex;flex-wrap:wrap;gap:8px}.chk label{display:flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:8px;padding:8px 14px;font-size:15px;cursor:pointer}
+.chk label.on{border-color:var(--or);background:var(--or-50);color:var(--or);font-weight:700}.chk label.off{opacity:.45;cursor:default}
+.chk input{display:none}
