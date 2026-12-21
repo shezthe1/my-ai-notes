@@ -1,12 +1,13 @@
-# 렌더한 사물 이미지를 기존 사진 사물과 같은 규격(800x600, 투명 배경, 면적 기준 크기)으로 맞춤
-import sys,numpy as np
+# 렌더한 사물 이미지(2배 해상도)를 투명 여백만 잘라 webp로 저장
+# python3 tools/normalize.py <렌더 폴더> assets/objects
+import sys
 from PIL import Image
 src,dst=sys.argv[1],sys.argv[2]
-for raw,name in [('book','book'),('ruler','ruler'),('paper','drawing_paper')]:
+NAMES={'book':'book','ruler':'ruler','paper':'drawing_paper','scissors':'scissors','glue':'glue',
+       'eraser':'eraser','pencil':'pencil','textbook':'textbook','colored_paper':'colored_paper'}
+PAD=32  # 물건 둘레 여백(2배 해상도 기준, 화면에서는 16px)
+for raw,name in NAMES.items():
     im=Image.open(f'{src}/{raw}_raw.png').convert('RGBA')
-    im=im.crop(im.getchannel('A').point(lambda v:255 if v>60 else 0).getbbox())
-    W,H,pad=800,600,24;area=(np.asarray(im.getchannel('A'))>128).sum()
-    r=min((W-2*pad)/im.width,(H-2*pad)/im.height,(200000/area)**.5)
-    im=im.resize((round(im.width*r),round(im.height*r)),Image.LANCZOS)
-    c=Image.new('RGBA',(W,H),(0,0,0,0));c.paste(im,((W-im.width)//2,(H-im.height)//2),im)
-    c.save(f'{dst}/{name}.webp','WEBP',quality=88,method=6);print(name,c.getbbox())
+    x0,y0,x1,y1=im.getchannel('A').point(lambda v:255 if v>8 else 0).getbbox()
+    im=im.crop((max(0,x0-PAD),max(0,y0-PAD),min(im.width,x1+PAD),min(im.height,y1+PAD)))
+    im.save(f'{dst}/{name}.webp','WEBP',quality=90,method=6);print(name,im.size)

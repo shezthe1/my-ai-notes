@@ -527,8 +527,18 @@ const CHECK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const TARGET=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`;
 function fit(){const T=window.HWTOP||0,W=document.documentElement.clientWidth,H=document.documentElement.clientHeight-T,s=Math.min(W/1600,H/900);wrap.style.transform=`translate(${(W-1600*s)/2}px,${T+(H-900*s)/2}px) scale(${s})`}addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
 let ttsId=0;
-function speak(t){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.82;
-  const id=++ttsId;ttsMark(false);if(document.querySelector('.recCard')){u.onstart=()=>{if(id===ttsId)ttsMark(true)};u.onend=u.onerror=()=>{if(id===ttsId)ttsMark(false)}}
+/* 기기에 있는 한국어 음성 가운데 자연스러운 것을 먼저 쓴다(엣지 Natural → 크롬 Google → 애플 Yuna 향상됨 → 그 밖) */
+const VOICE_PRI=[/sunhi.*natural/i,/natural/i,/google/i,/yuna.*(premium|enhanced|향상|고급)/i,/(premium|enhanced|향상|고급)/i,/yuna/i,/online/i];
+let KV=null,KV_LOCAL=null;
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)||/korean|한국/i.test(v.name));if(!vs.length)return;
+  KV_LOCAL=vs.find(v=>v.localService&&!/heami/i.test(v.name))||vs.find(v=>v.localService)||null;
+  KV=null;for(const r of VOICE_PRI){KV=vs.find(v=>r.test(v.name));if(KV)break}KV=KV||KV_LOCAL||vs[0]}
+if('speechSynthesis'in window){pickVoice();speechSynthesis.addEventListener?speechSynthesis.addEventListener('voiceschanged',pickVoice):speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t,local){if(!('speechSynthesis'in window))return;speechSynthesis.cancel();if(!KV)pickVoice();let u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';
+  const v=local?KV_LOCAL:KV;if(v){u.voice=v;u.lang=v.lang}u.rate=v&&!v.localService?.92:.88;
+  const id=++ttsId;ttsMark(false);if(document.querySelector('.recCard')){u.onstart=()=>{if(id===ttsId)ttsMark(true)};u.onend=()=>{if(id===ttsId)ttsMark(false)}}
+  /* 인터넷 음성이 안 될 때(오프라인 등)는 기기 음성으로 다시 읽는다 */
+  u.onerror=e=>{if(id!==ttsId)return;ttsMark(false);if(!local&&v&&!v.localService&&KV_LOCAL&&e.error!=='interrupted'&&e.error!=='canceled')speak(t,true)};
   speechSynthesis.speak(u)}
 /* 녹음 화면에서 선생님(기계) 소리가 나는 동안 카드에 주황 테두리와 표시 */
 function ttsMark(on){const c=document.querySelector('.recCard');if(!c)return;const g=c.querySelector('.liveTag.o');
