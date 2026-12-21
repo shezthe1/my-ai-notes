@@ -269,7 +269,7 @@ function diagCard(h) {
   return `<div class="box hw" data-a="진단">
     <div class="lft">${badge}<div class="part">진단 완료<b>${subs}<small> / ${tg.length}</small></b><div class="pbar"><i style="width:${tg.length ? subs / tg.length * 100 : 0}%"></i></div></div></div>
     <div><div class="crumb"><span class="chip a">진단</span><span>${E(B.grade)} · ${h.areas.map(a => DAN[a]).join(' · ')}</span>${wait ? `<span class="chip" style="background:#fff3e0;color:#c26a00">판정 대기 ${wait}</span>` : ''}</div>
-      <h5>${E(h.title)}</h5><div class="per">${KS.fmt(h.start)} ~ ${KS.fmt(h.end)} · 영역마다 최대 12문항(수준마다 3문항, 미도달이면 그 자리에서 끝)${h.targets ? ` · 받는 학생 ${tg.length}명` : ''}</div>
+      <h5>${E(h.title)}</h5><div class="per">${KS.fmt(h.start)} ~ ${KS.fmt(h.end)} · 영역마다 보통 4~8문항(최대 12), 미도달이면 그 자리에서 끝${h.targets ? ` · 받는 학생 ${tg.length}명` : ''}</div>
       <div class="btns"><button class="ibtn s g" onclick="window.open('diag.html?preview=${h.areas[0]}','diag-view')">미리 풀어 보기</button><button class="ibtn s" onclick="location.hash='r=${h.id}'">진단 결과 보기</button></div></div>
     <div class="rt"><button class="qbtn" title="이 진단 QR" onclick="qrM('${h.id}')">${ICON.qr}</button>
       <div class="btns">${st === 'done' ? `<button class="ibtn s g" onclick="reopen('${h.id}')">다시 열기</button>` : `<button class="ibtn s g" onclick="dateM('${h.id}')">마감 변경</button><button class="ibtn s r" onclick="closeHw('${h.id}')">진단 종료</button>`}</div></div></div>`
@@ -283,7 +283,7 @@ function diagSendM() {
   <div class="mBody">
   <div class="frow"><label>학년군</label><div class="radio">${G.map(([k, t, on]) => `<button class="${k === DS.g ? 'on' : ''}" ${on ? '' : 'disabled style="opacity:.45;cursor:default" title="준비 중"'}>${t}${on ? '' : ' (준비 중)'}</button>`).join('')}</div></div>
   <div class="frow"><label>영역</label><div><div class="chk" id="dAreas">${DA.map(a => `<label class="on"><input type="checkbox" checked onchange="DS.areas[this.checked?'add':'delete']('${a}');this.parentNode.classList.toggle('on',this.checked)">${DAN[a]}</label>`).join('')}</div>
-    <small style="display:block;margin-top:8px;color:var(--ink3);font-size:13px">영역마다 수준별 대표 문항 3개씩, 최대 12문항이에요. 한 수준을 넘지 못하면 그 영역은 바로 끝나요(보통 5~10분).<br>학생은 영역을 하나씩 골라 풀고, 중간에 쉬었다가 이어서 할 수 있어요.</small></div></div>
+    <small style="display:block;margin-top:8px;color:var(--ink3);font-size:13px">수준마다 대표 문항 2개를 먼저 묻고, 결과가 갈릴 때만 1개를 더 물어요. 영역마다 보통 4~8문항(최대 12)이고, 한 수준을 넘지 못하면 그 영역은 바로 끝나요.<br>학생은 고른 캐릭터와 함께 듣기→말하기→읽기→쓰기 차례로 도전하고, 영역을 마칠 때마다 ‘완료’ 도장을 받아요.</small></div></div>
   <div class="frow"><label>받는 학생</label><div><div class="radio" id="fWho">${[['all', `전체 ${C.members.length}명`], ['multi', `다문화 학생만 ${C.members.filter(m => m.multi).length}명`], ['pick', '직접 고르기']].map(([k, t]) => `<button class="${k === 'all' ? 'on' : ''}" onclick="who('${k}')">${t}</button>`).join('')}</div><div class="mgrid" id="fPick" style="display:none"></div></div></div>
   <div class="frow"><label>기간</label><div class="dates"><input type="datetime-local" id="fS" value="${KS.local(now)}"><span>~</span><input type="datetime-local" id="fE" value="${KS.local(end)}"></div></div></div>
   <div class="mFoot"><small>말하기(녹음)·쓰기(손글씨)는 학생이 낸 뒤 선생님이 듣고 보고 판정해요.</small><button class="ibtn g" onclick="closeM()">취소</button><button class="ibtn f" onclick="doDiagSend()">보내기</button></div>`)
@@ -315,7 +315,7 @@ function diagReport(h) {
     <div class="box kcard"><h6>영역별 수준 분포 <small style="font-weight:400;color:var(--ink3)">판정이 끝난 학생만</small></h6>
       <div class="ddist"><span></span>${DLV.map(l => `<span class="h">${l}</span>`).join('')}
       ${h.areas.map(a => `<span class="an" data-a="${DAN[a]}">${DAN[a]}</span>${dist(a).map((w, l) => `<span class="c ${w.length ? 'n' : ''}" title="${w.map(r => E(r.m.name)).join(', ')}">${w.length}</span>`).join('')}`).join('')}</div>
-      <div class="kinfo" style="margin-top:12px">${wait ? `<b style="color:#c26a00">판정 대기 ${wait}문항</b> — 학생 이름의 ‘결과 보기’를 눌러 녹음·손글씨를 확인하고 도달/미도달을 눌러 주세요.` : '수준은 1수준부터 이어서 도달한 가장 높은 수준이에요. 수준마다 대표 문항 3개 중 2개 이상 도달하면 그 수준 도달로 봅니다.'}</div></div></div>
+      <div class="kinfo" style="margin-top:12px">${wait ? `<b style="color:#c26a00">판정 대기 ${wait}문항</b> — 학생 이름의 ‘결과 보기’를 눌러 녹음·손글씨를 확인하고 도달/미도달을 눌러 주세요.` : '수준은 1수준부터 이어서 도달한 가장 높은 수준이에요. 수준마다 대표 문항 3개 중 2개 이상 도달하면 그 수준 도달로 봅니다(2개가 먼저 도달하면 3번째는 묻지 않아요).'}</div></div></div>
   <div class="sec"><h4>학생별 진단 결과 <small>${done} / ${n}</small></h4>
   <table class="t"><thead><tr><th style="width:70px">번호</th><th class="l">이름</th>${h.areas.map(a => `<th data-a="${DAN[a]}" style="color:var(--ac)">${DAN[a]}</th>`).join('')}<th>진단 일시</th><th>결과 보기</th></tr></thead><tbody>
   ${rows.map(r => `<tr class="${r.s ? '' : 'no'}"><td>${String(r.m.no).padStart(2, '0')}</td><td class="l"><span class="ava">${E(r.m.name[0])}</span> ${E(r.m.name)}</td>
@@ -330,7 +330,7 @@ function ansTx(it, rr, v) {
   const o = rr.o || it.o || [];
   if (v === 'skip') return '<span class="st none">모르겠어요</span>';
   if (v == null) return '<span class="st none">안 함</span>';
-  if (it.t === 'rec' || it.t === 'ink') return '';
+  if (it.t === 'rec' || it.t === 'ink' || v === 'text') return '';
   const pick = Array.isArray(v) ? v.map(i => optTx(o[i])).join(it.t === 'o' ? ' → ' : ', ') : optTx(o[v]);
   const ans = Array.isArray(rr.a) ? rr.a.map(i => optTx(o[i])).join(it.t === 'o' ? ' → ' : ', ') : optTx(o[rr.a]);
   const ok = JSON.stringify(Array.isArray(v) && it.t === 'm' ? v.slice().sort() : v) === JSON.stringify(Array.isArray(rr.a) && it.t === 'm' ? rr.a.slice().sort() : rr.a);
@@ -338,16 +338,16 @@ function ansTx(it, rr, v) {
 }
 async function diagM(id, no) {
   const h = KS.hw(id), s = KS.sub(id, no) || { areas: {}, judge: {} }, m = C.members.find(x => x.no === no), B = KS.diagBank(h);
-  const xs = dRes(h, no), J = s.judge || {}, ST = { ok: '도달', no: '미도달', pend: '판정 대기', none: '안 함' };
+  const xs = dRes(h, no), J = s.judge || {}, ST = { ok: '도달', no: '미도달', pend: '판정 대기', none: '안 함', skip: '묻지 않음' };
   const lvLink = h.areas.every(a => { const x = xs.find(x => x.a === a); return x.r.done && !x.r.wait });
   const q = xs.map(x => `${DAN[x.a]}:${x.r.level}`).join(',');
   openM(`<div class="mHead"><h2>${E(m.name)} · 진단 결과</h2><p>${E(h.title)} · ${E(B.grade)} · ${s.submittedAt ? KS.fmt(s.submittedAt) + ' 완료' : '진행 중'}</p><button class="x" onclick="closeM()">✕</button></div>
   <div class="mBody" id="dGo">${xs.map(x => { const its = B.items[x.a], A = (s.areas || {})[x.a];
     return `<div class="dgrp" data-a="${DAN[x.a]}"><span class="an">${DAN[x.a]}</span>${dTag(x)}<small style="font-weight:400;color:var(--ink3);font-size:13px">${A ? (A.end === 'stop' ? '수준 미도달로 끝남' : A.end === 'quit' ? '학생이 중간에 그만둠' : A.done ? '끝까지 풂' : '진행 중') : '시작 안 함'}</small></div>
-    ${[1, 2, 3, 4].map(l => { const L = x.r.lv[l]; return `<div class="dlvh">${l}수준 · ${E(B.std[x.a][l])} <span class="st ${L.s}">${L.s === 'ok' ? '도달' : L.s === 'no' ? '미도달' : L.s === 'pend' ? '판정 대기' : '안 함'} (${L.ok}/${L.n})</span></div>` +
+    ${[1, 2, 3, 4].map(l => { const L = x.r.lv[l]; return `<div class="dlvh">${l}수준 · ${E(B.std[x.a][l])} <span class="st ${L.s === 'check' ? 'pend' : L.s}">${L.s === 'ok' ? '도달' : L.s === 'no' ? '미도달' : L.s === 'pend' ? '판정 대기' : L.s === 'check' ? '추가 확인 — 묻지 않은 문항을 직접 확인해 판정해 주세요' : '안 함'} (도달 ${L.ok}/${L.n})</span></div>` +
       its.filter(it => it.lv === l).map(it => { const r = A && A.resp[it.c], stt = x.r.st[it.c], rs = it.r || [{}];
-        const qtx = rs.map((rr, k) => { const R = Object.assign({}, it, rr); return `${rs.length > 1 ? `<b>${k + 1})</b> ` : ''}${R.show ? '[글] ' + E(R.show.replace(/\n/g, ' ')) + ' ' : ''}${R.say ? '[소리] ' + E(sayTx(R.say)) + ' ' : ''}${R.q ? '[질문] ' + E(R.q) : ''}${r ? `<div class="an2">${ansTx(it, R, r.v[k])}</div><div data-k="${it.c}#${k}"></div>` : ''}` }).join('<br>');
-        const canJ = r && !r.skip;
+        const qtx = rs.map((rr, k) => { const R = Object.assign({}, it, rr); return `${rs.length > 1 ? `<b>${k + 1})</b> ` : ''}${R.show ? '[글] ' + E(R.show.replace(/\n/g, ' ')) + ' ' : ''}${R.say ? '[소리] ' + E(sayTx(R.say)) + ' ' : ''}${R.q ? '[질문] ' + E(R.q) : ''}${r ? `<div class="an2">${ansTx(it, R, r.v[k])}</div>${r.text && r.text[k] ? `<div class="an2">자판으로 쓴 글: <b style="font-size:16px;color:var(--ink)">${E(r.text[k])}</b></div>` : ''}<div data-k="${it.c}#${k}"></div>` : ''}` }).join('<br>');
+        const canJ = (r && !r.skip) || (stt === 'skip' && L.s === 'check') || J[it.c];
         return `<div class="ditem ${r ? '' : 'skip'}"><div><div class="cd">${it.c}</div><span class="st ${stt}" style="margin-top:6px;display:inline-block">${ST[stt]}${J[it.c] ? ' ✎' : ''}</span></div>
           <div><div class="q">${E(it.ins)}<small>${qtx}</small></div>${it.ex && r ? `<div class="ex">판정 기준: ${E(it.ex)}</div>` : ''}${r ? `<div class="an2" style="color:var(--ink3);font-size:12.5px">${Math.max(1, Math.round(r.ms / 1000))}초${r.plays ? ` · 다시 듣기 ${r.plays}번` : ''}</div>` : ''}</div>
           <div class="jd">${canJ ? `<button class="ok ${stt === 'ok' ? 'on' : ''}" onclick="judge('${id}',${no},'${it.c}','ok')">도달</button><button class="no ${stt === 'no' ? 'on' : ''}" onclick="judge('${id}',${no},'${it.c}','no')">미도달</button>` : ''}</div></div>` }).join('') }).join('')}` }).join('')}</div>

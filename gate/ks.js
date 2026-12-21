@@ -82,14 +82,18 @@ const KS = (() => {
     DAREA: { L: '듣기', S: '말하기', R: '읽기', W: '쓰기' },
     diagBank(h) { return (window.DIAG || {})[(h && h.bank) || 'g12'] },
     diagRes(sub, area, bank) {
+      /* 문항: ok 도달 / no 미도달 / pend 판정 대기(녹음·손글씨) / skip 묻지 않음(앞에서 결정됨) / none 아직
+         수준(대표 3문항): 2개 도달 ok, 2개 미도달 no, 판정 대기가 남으면 pend,
+         1:1로 갈렸는데 3번째를 묻지 않았으면 check(선생님이 3번째 문항을 직접 확인해 판정) */
       const A = sub && sub.areas && sub.areas[area], its = bank.items[area], J = (sub && sub.judge) || {}, ended = !!(A && A.done);
       const st = {}; its.forEach(it => { const r = A && A.resp[it.c];
-        st[it.c] = J[it.c] || (r ? (r.ok === true ? 'ok' : r.ok === false ? 'no' : 'pend') : ended ? 'no' : 'none') });
-      const lv = [null]; for (let l = 1; l <= 4; l++) { const x = its.filter(i => i.lv === l), n = x.length, c = k => x.filter(i => st[i.c] === k).length;
-        const ok = c('ok'), no = c('no'), pend = c('pend'); lv.push({ n, ok, no, pend, s: ok * 2 > n ? 'ok' : (n - no) * 2 <= n ? 'no' : pend ? 'pend' : 'none' }) }
+        st[it.c] = J[it.c] || (r && r.done ? (r.ok === true ? 'ok' : r.ok === false ? 'no' : 'pend') : ended ? 'skip' : 'none') });
+      const lv = [null]; for (let l = 1; l <= 4; l++) { const x = its.filter(i => i.lv === l), n = x.length, need = Math.floor(n / 2) + 1, c = k => x.filter(i => st[i.c] === k).length;
+        const ok = c('ok'), no = c('no'), pend = c('pend');
+        lv.push({ n, ok, no, pend, s: ok >= need ? 'ok' : no > n - need ? 'no' : pend ? 'pend' : ok + no === 0 ? (ended ? 'no' : 'none') : ended ? 'check' : 'none' }) }
       let level = 0; while (level < 4 && lv[level + 1].s === 'ok') level++;
       const next = level < 4 ? lv[level + 1].s : 'ok';
-      return { st, lv, level, wait: next === 'pend' || (next === 'none' && !ended && !!A), pend: Object.values(st).filter(v => v === 'pend').length, started: !!A, done: ended }
+      return { st, lv, level, wait: next === 'pend' || next === 'check' || (next === 'none' && !ended && !!A), pend: Object.values(st).filter(v => v === 'pend').length + lv.filter(x => x && x.s === 'check').length, started: !!A, done: ended }
     },
     putMedia(key, val) { return new Promise(res => { try { const o = indexedDB.open('ks-media', 1); o.onupgradeneeded = () => o.result.createObjectStore('m'); o.onsuccess = () => { const t = o.result.transaction('m', 'readwrite'); t.objectStore('m').put(val, key); t.oncomplete = () => res(true); t.onerror = () => res(false) }; o.onerror = () => res(false) } catch (e) { res(false) } }) },
     clearAll() { set('ks.hw', []); Object.keys(localStorage).filter(k => k.startsWith('ks.sub.')).forEach(k => localStorage.removeItem(k)); try { indexedDB.deleteDatabase('ks-media') } catch (e) { } }
