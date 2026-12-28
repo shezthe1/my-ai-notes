@@ -30,11 +30,18 @@ PC·태블릿·휴대폰 모두 **크롬**을 기준으로 만들고 검사한�
 | `test_lesson.js` | 자동 검사, PC 크롬(화면 8개, 음성, 활동2·4 오답/정답, 예시 화면) |
 | `test_touch.js` | 자동 검사, 태블릿 크롬 터치(손가락 끌기, 눌러서 놓기, 터치 선택) |
 | `test_acts.js` | 자동 검사, 활동 종류별(문제 풀이·녹음(가짜 마이크)·짝 잇기·따라 쓰기·순서 놓기·카드) |
-| `out/` | 완성 파일 |
+| `out/` | 완성 파일(처음 6차시만 저장소에 올림. 나머지는 `tools/make_grade.py`로 다시 만든다. 게이트용 복사본은 `gate/lessons/`) |
+| `src/curriculum.json` | 커리큘럼 엑셀을 옮긴 것(차시 204, 문항 514) |
+| `src/gen.py` · `src/g12.py` `g34.py` `g56.py` | 학년군별 차시 원고(활동 4개) → `specs/*.json` 자동 생성 |
+| `tools/make_grade.py` | 학년군 한 번에: 명세 생성 → 빌드 → 활동지 → `gate/catalog.js` 열기 |
 | `tools/` | 사물 일러스트(`objects.html`의 SVG 9종) 렌더·규격화 스크립트 |
 | `prototypes/말하기_녹음_시험.html` | 말하기용 녹음·다시 듣기 시험 페이지 |
 
 ## 만드는 순서
+
+**학년군 전체(자동 초안):** `src/g12.py` 같은 원고 파일에 차시를 쓰고 `python3 tools/make_grade.py g12` → 이어서 `node ../gate/make_items.js`. 자동 생성 차시는 `meta.version` 0.9, `draft: true`인 검토용 초안이다.
+
+**한 차시씩(직접 작성):**
 
 1. `specs/`의 기존 명세를 복사해 새 차시 ID로 이름을 바꾼다.
 2. `meta`(진단 코드·진단 발문·변형 내역)와 활동 내용을 고친다.
@@ -72,8 +79,10 @@ PC·태블릿·휴대폰 모두 **크롬**을 기준으로 만들고 검사한�
 | `example` | 안내를 듣고 예시 화면 보기 | `say`, `question`, `example` |
 | `order` | 들은 순서대로 끌어 놓기 | `say`, `cards`(`icon` 또는 `img`), `answer`, `ok`, `bad` |
 | `quiz` | 여러 문제를 차례로. 정답 하나면 누르는 즉시, 둘 이상이면 골라서 확인 | `rounds`[`say`, `options`, `answer`], `ok`, `bad` |
-| `record` | 녹음 → 내 목소리 듣기. `mode`: `repeat` 듣고 따라 말하기 · `name` 그림 보고 말하기(녹음 뒤 정답) · `qa` 묻는 말에 대답(`ask`) · `read` 소리 내어 읽기 · `review` 비교하고 스스로 평가 | `mode`, `items`, (`ask`) |
+| `record` | 녹음 → 내 목소리 듣기. `mode`: `repeat` 듣고 따라 말하기 · `name` 그림 보고 말하기(녹음 뒤 정답) · `qa` 묻는 말에 대답(`ask`) · `read` 소리 내어 읽기 · `review` 비교하고 스스로 평가 · `talk` 상황·물음을 듣고 내 말로 대답(`asks`, `pics`, `items`=예시 답) | `mode`, `items`, (`ask`) |
 | `match` | 낱말과 그림을 눌러 잇기, 틀린 줄만 지움 | `pairs`[`word`, `img`], `right`(그림 순서, 섞어서), `ok`, `bad` |
+| `arrange` | 카드를 차례대로 눌러 놓기(문장 만들기·사건 순서). 틀리면 다시 섞음 | `rounds`[`chips`, `answer`, (`say`), (`list`: 문장 카드)] |
+| `write` | 물음을 보고 글로 쓰기. 예시 답 보기, 빈칸 틀(`___`), 그림·받아쓰기 소리 | `rounds`[`q`, `ex`, (`frame`), (`pic`), (`big`), (`speech`)] |
 | `trace` | 손가락·마우스로 쓰기. `mode`: `trace` ① 순서 보기 → ② 속이 빈 글자 따라 쓰기(덮은 비율 50% 이상, 바깥 35% 이하) · `free` 혼자 쓰고 바른 글자와 겹쳐 비교 | `mode`, `items`, `ok` |
 
 녹음은 같은 낱말이면 활동이 바뀌어도 다시 들을 수 있고(화면 메모리), 발음은 자동 채점하지 않는다.

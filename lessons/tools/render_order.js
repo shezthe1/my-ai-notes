@@ -9,6 +9,7 @@ await p.addInitScript(()=>{window.speechSynthesis.speak=()=>{}});await p.goto('f
 const acts=await p.evaluate(()=>L.acts.map((a,i)=>({i,type:a.type,mode:a.mode,items:a.items||[]})));
 for(const a of acts){if(a.type!=='trace'||a.mode!=='trace')continue;
   for(const [k,w] of a.items.entries()){
+    if(!(await p.evaluate(w=>hasStrokes(w),w)))continue;   // 획순 자료가 없는 글자는 쓰는 순서 그림 없음
     const url=await p.evaluate(async([ai,k])=>{go(3+ai);ti=k;drawTrace(curAct(),page-3,'show');await new Promise(r=>setTimeout(r,700));
       /* 배경 흰색 + 쓰는 순서 카드(전체 색·번호)를 2배 크기로 */
       const src=document.getElementById('tOrder'),c=document.createElement('canvas');c.width=src.width*2;c.height=src.height*2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.scale(2,2);drawOrderCard(L.acts[ai].items[k]);g.drawImage(src,0,0);return c.toDataURL('image/png')},[a.i,k]);

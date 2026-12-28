@@ -2,7 +2,7 @@
 사용법: python3 tools/worksheet.py specs/차시.json 그림폴더 (출력.hwpx | 출력폴더)
   그림폴더: tools/render_order.js가 뽑은 order_글자.png(쓰는 순서 그림)가 있는 곳
 한글 2014 이상에서 열린다. .hwp가 필요하면 한글에서 '다른 이름으로 저장'.
-활동 종류: cards · quiz · choose · example · order · record(repeat·name·qa·review·read) · match · trace(trace·free)."""
+활동 종류: cards · quiz · choose · example · order · record(repeat·name·qa·review·read) · match · trace(trace·free) · arrange · write."""
 import json, sys, os, io
 from PIL import Image, ImageDraw
 from hwpx import HwpxDocument
@@ -38,8 +38,8 @@ ST = {
 }
 
 PX = {}  # 그림 id → 원본 픽셀 크기
-def media(png_bytes):
-    it = doc.media.add_image(png_bytes, 'png'); PX[it.item_id] = Image.open(io.BytesIO(png_bytes)).size; return it
+def media(data, fmt='png'):
+    it = doc.media.add_image(data, fmt); PX[it.item_id] = Image.open(io.BytesIO(data)).size; return it
 
 def to_png(path, max_px=600):
     im = Image.open(path).convert('RGBA'); im.thumbnail((max_px, max_px))
@@ -91,7 +91,9 @@ def table(rows, widths_mm, heights_mm):
 PIC = {}
 def pic_item(name, box_w, box_h):  # 같은 그림은 한 번만 넣고 다시 쓴다
     if name not in PIC:
-        data, wh = to_png(f'{D}/assets/objects/{OBJ[name]}'); PIC[name] = (media(data), wh)
+        im = Image.open(f'{D}/assets/objects/{OBJ[name]}').convert('RGBA'); im.thumbnail((480, 480))   # 사진 같은 그림은 JPEG로(파일 크기)
+        bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im); b = io.BytesIO(); bg.convert('RGB').save(b, 'JPEG', quality=86)
+        PIC[name] = (media(b.getvalue(), 'jpg'), im.size)
     it, (w, h) = PIC[name]; k = min(box_w / w, box_h / h); return it, w * k, h * k
 
 def act_head(k, a, ins):
@@ -115,7 +117,11 @@ def obj_or_glyph(tb, r, c, x, w, h=19, caption=True):
     if x in OBJ:
         it, pw, ph = pic_item(x, w - 6, h); cell_pic(tb, r, c, it, pw, ph, caption=x if caption else None)
     else:
-        cell_text(tb, r, c, x, 'glyph')
+        cell_text(tb, r, c, x, gst(x))
+
+gst = lambda x: 'glyph' if len(x) <= 4 else 'name'   # 긴 낱말·문장은 작은 글씨
+def lines(n, h=11):  # 쓰는 줄
+    tb = table(n, [180], [h] * n); return tb
 
 def options_row(opts, label=None, pic_h=26, name_row=False):
     """보기 한 줄: (번호 칸) + 그림/글자 칸들. ○ 하기용"""
@@ -161,7 +167,8 @@ for k, a in enumerate(L['acts'], 1):
         multi = any(len(q['answer']) > 1 for q in a['rounds'])
         act_head(k, a, INS['quiz2' if multi else 'quiz'])
         for i, q in enumerate(a['rounds'], 1):
-            options_row(q['options'], label=f'{i})'); para('', after=2)
+            if a.get('silent'): para(f"{i}) {q['say']['text']}", 'name', after=2)   # 읽기 문제는 글을 싣는다
+            options_row(q['options'], label=None if a.get('silent') else f'{i})'); para('', after=2)
     elif t == 'choose':
         act_head(k, a, INS['choose']); options_row(a['options'])
     elif t == 'example':
@@ -187,7 +194,7 @@ for k, a in enumerate(L['acts'], 1):
         tb = table(2, [w] * n, [30 if a['mode'] == 'repeat' else 22, 9])
         for c, x in enumerate(a['items']):
             if a['mode'] == 'repeat': obj_or_glyph(tb, 0, c, x, w)
-            else: cell_text(tb, 0, c, x, 'glyph')   # 읽기: 그림 없이 글자만 크게
+            else: cell_text(tb, 0, c, x, gst(x))   # 읽기: 그림 없이 글자만 크게
             cell_text(tb, 1, c, '(      )', 'cell')
     elif t == 'record' and a['mode'] in ('name', 'qa'):
         act_head(k, a, INS[a['mode']]); n = len(a['items']); w = 180 / n
@@ -208,13 +215,18 @@ for k, a in enumerate(L['acts'], 1):
         tb = table(n, [50, 12, 56, 12, 50], [24] * n); nb = no_border()
         imgs = {p_['word']: p_['img'] for p_ in a['pairs']}
         for r in range(n):
-            cell_text(tb, r, 0, a['pairs'][r]['word'], 'glyph'); cell_text(tb, r, 1, '●', 'act'); cell_text(tb, r, 3, '●', 'act')
+            cell_text(tb, r, 0, a['pairs'][r]['word'], gst(a['pairs'][r]['word'])); cell_text(tb, r, 1, '●', 'act'); cell_text(tb, r, 3, '●', 'act')
             for c in (1, 2, 3): tb.set_cell_border_fill(r, c, nb)
             obj_or_glyph(tb, r, 4, imgs[a['right'][r]], 50, h=18, caption=False)
     elif t == 'trace' and a['mode'] == 'trace':
         act_head(k, a, INS['trace'])
         for w in a['items']:
             n = len(w); order = f'{img_dir}/order_{w}.png'
+            if not os.path.exists(order):   # 획순 자료가 없는 글자: 바른 글자 + 흐린 글자 따라 쓰기
+                tb = table(1, [34] + [24] * 6, [24])
+                tb.set_cell_fill_image(0, 0, glyph_bg('model', w)) if n == 1 else cell_text(tb, 0, 0, w, 'model' if n <= 3 else 'name')
+                for c in range(1, 7): tb.set_cell_fill_image(0, c, glyph_bg('trace', w[(c - 1) % n]) if c <= 3 else CROSS)
+                para('', after=2); continue
             if n == 1: cols, cw = [34] + [24] * 6, 24
             else: cols, cw = [46] + [22] * 6, 22
             tb = table(1, cols, [cw])
@@ -228,9 +240,40 @@ for k, a in enumerate(L['acts'], 1):
         act_head(k, a, INS['free'])
         for w in a['items']:
             tb = table(1, [34] + [24] * 6, [24])
-            tb.set_cell_fill_image(0, 0, glyph_bg('model', w)) if len(w) == 1 else cell_text(tb, 0, 0, w, 'model')
+            tb.set_cell_fill_image(0, 0, glyph_bg('model', w)) if len(w) == 1 else cell_text(tb, 0, 0, w, 'model' if len(w) <= 3 else 'name')
             for c in range(1, 7): tb.set_cell_fill_image(0, c, CROSS)
             para('', after=2)
+    elif t == 'record' and a['mode'] == 'talk':
+        act_head(k, a, '묻는 말을 읽고, 알맞은 대답을 소리 내어 말한 다음 빈칸에 써 보세요.')
+        has = any(a.get('pics') or [])
+        for i, (q, pc) in enumerate(zip(a['asks'], a.get('pics') or [None] * len(a['asks'])), 1):
+            tb = table(2, ([30] if has else []) + [150 if has else 180], [10, 14])
+            c0 = 0
+            if has:
+                tb.merge_cells(0, 0, 1, 0) if hasattr(tb, 'merge_cells') else None
+                if pc: obj_or_glyph(tb, 0, 0, pc, 30, h=20, caption=False)
+                c0 = 1
+            cell_text(tb, 0, c0, f'{i}) {q}', 'cell', 'LEFT'); cell_text(tb, 1, c0, '', 'cell', 'LEFT')
+            para('', after=2)
+    elif t == 'arrange':
+        lst = any(q.get('list') for q in a['rounds'])
+        act_head(k, a, '카드를 읽고 알맞은 차례대로 (   ) 안에 번호를 쓰세요.' if lst else '낱말 카드를 알맞은 차례로 이어 문장을 만들어 쓰세요.')
+        for i, q in enumerate(a['rounds'], 1):
+            if q.get('say') and a.get('silent'): para(q['say']['text'], 'name', after=2)
+            if q.get('list'):
+                tb = table(len(q['chips']), [16, 164], [11] * len(q['chips']))
+                for r, c_ in enumerate(q['chips']): cell_text(tb, r, 0, '(    )', 'cell'); cell_text(tb, r, 1, c_, 'cell', 'LEFT')
+            else:
+                n = len(q['chips']); tb = table(1, [10] + [170 / n] * n, [13]); cell_text(tb, 0, 0, f'{i})', 'act')
+                for c, c_ in enumerate(q['chips']): cell_text(tb, 0, c + 1, c_, 'name')
+                lines(1, 12)
+            para('', after=2)
+    elif t == 'write':
+        act_head(k, a, '물음을 읽고 알맞게 써 보세요.')
+        for i, q in enumerate(a['rounds'], 1):
+            para(f"{i}) {q['q']}", 'name', after=2)
+            if q.get('frame'): para(q['frame'].replace('___', '(                    )').replace('__', '(            )'), 'cell', after=2)
+            lines(4 if q.get('big') else 2, 11); para('', after=2)
     else:
         raise SystemExit(f'활동지: 아직 다루지 않는 활동 종류 {t}')
 

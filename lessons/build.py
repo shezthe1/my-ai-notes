@@ -1,7 +1,7 @@
 """차시 명세(JSON) + 공통 템플릿(engine.html) + 이미지 라이브러리(assets) → 단일 HTML.
 사용법: python3 build.py specs/초1~2-듣기-06.json 출력.html
 
-활동 1~4는 acts 배열에 종류(type)로 적는다: cards · choose · example · order · quiz · record · match · trace.
+활동 1~4는 acts 배열에 종류(type)로 적는다: cards · choose · example · order · quiz · record · match · trace · arrange · write.
 예전 형식(a1~a4)의 명세는 cards · choose · example · order로 바꿔서 쓴다."""
 import json,base64,sys,os,re
 D=os.path.dirname(os.path.abspath(__file__))
@@ -36,8 +36,11 @@ for k,a in enumerate(A,1):
             assert set(q['answer'])<=set(q['options']),f'활동{k} 문제 정답이 보기에 없음: {q["answer"]}'
             speech.append(q['say']['speech']); shown.append(q['say']['text'])
     elif t=='record':
-        assert a['mode'] in ('repeat','name','qa','read','review'),f'활동{k} 녹음 방식 오류: {a["mode"]}'
-        [ (img if x in OBJ else glyph).append(x) for x in a['items'] ]; speech+=a['items']
+        assert a['mode'] in ('repeat','name','qa','read','review','talk'),f'활동{k} 녹음 방식 오류: {a["mode"]}'
+        if a['mode']=='talk':   # 상황 보고 말하기: items=예시 답, asks=묻는 말, pics=그림(없으면 None)
+            assert len(a['asks'])==len(a['items'])==len(a.get('pics',a['items'])),f'활동{k} 묻는 말·그림 개수가 다름'
+            img+=[x for x in a.get('pics',[]) if x]; speech+=a['items']+a['asks']; shown+=a['asks']
+        else: [ (img if x in OBJ else glyph).append(x) for x in a['items'] ]; speech+=a['items']
         if a['mode'] in ('name','qa'): assert all(x in OBJ for x in a['items']),f'활동{k} 그림 보고 말하기는 그림이 있어야 함'
         if a['mode']=='qa': speech.append(a['ask']['speech']); shown.append(a['ask']['text'])
     elif t=='match':
@@ -46,6 +49,16 @@ for k,a in enumerate(A,1):
         assert a['right']!=[p['word'] for p in a['pairs']],f'활동{k} 그림이 낱말과 같은 순서임(섞기)'
     elif t=='trace':
         assert a['mode'] in ('trace','free'),f'활동{k} 쓰기 방식 오류'; speech+=a['items']
+    elif t=='arrange':
+        for q in a['rounds']:
+            assert sorted(q['answer'])==sorted(q['chips']),f'활동{k} 카드와 정답이 다름: {q["answer"]}'
+            assert q['answer']!=q['chips'],f'활동{k} 카드가 정답 순서와 같음(섞기)'
+            if 'say' in q: speech.append(q['say']['speech']); shown.append(q['say']['text'])
+    elif t=='write':
+        for q in a['rounds']:
+            assert q.get('ex'),f'활동{k} 예시 답이 없음'
+            speech.append(q.get('speech',q['q']))
+            if 'pic' in q: img.append(q['pic'])
     else: raise AssertionError(f'활동{k} 종류를 모름: {t}')
 need_obj=list(dict.fromkeys(img))
 need_ch=list(dict.fromkeys(L['cover']['chars']+[L['goal']['char']]+[g['char'] for g in L['guide']]+L['end']['chars']+list(L['feedbackChars'].values())))
@@ -53,10 +66,17 @@ err=[x for x in need_obj if x not in OBJ]+[x for x in need_ch if x not in CH]
 assert not err,f'이미지 라이브러리에 없음: {err}'
 for t in speech+[L['goal']['text'],L['cover']['text']]:
     assert "'" not in t and not any(c.isdigit() for c in t),f'읽기 문장에 숫자나 작은따옴표가 있음(읽을 말로 풀어 쓰기): {t}'
+def _txt(A):
+    for a in A:
+        for x in a.get('items',[])+a.get('options',[]): yield x
+        for q in a.get('rounds',[]): yield from q.get('options',[]); yield from q.get('chips',[]); yield q.get('q','')
+        for p_ in a.get('pairs',[]): yield p_['word']
+for x in _txt(A): assert "'" not in x and '"' not in x,f'화면 글에 따옴표가 있음(겹낫표 등으로 바꾸기): {x}'
 norm=lambda x:re.sub(r'[\s.,!?]','',x)
 shown=[norm(x) for x in shown]
 for d in L['meta'].get('diag_prompt',[]):
     core=norm(re.sub(r'\(.*?\)','',d))
+    if len(core)<14: continue   # 이름이 뭐예요? 같은 짧은 기본 표현은 차시에서도 그대로 익힌다
     assert not any(core and core in s_ for s_ in shown),f'진단 원고 문장을 그대로 사용함 → 소재·상황을 살짝 바꾸기: {d}'
 for f in L.get('files',[]): assert f['file'].lower().endswith(('.hwp','.hwpx')),f'한글 파일이 아님: {f}'
 if glyph: print('글자 카드(그림 없음):',' '.join(dict.fromkeys(glyph)))

@@ -1,1 +1,4 @@
 gate/files/
+
+# 차시 빌드 결과: 처음 6차시만 추적. 나머지는 lessons/tools/make_grade.py 로 다시 만들고, 게이트용 복사본(gate/lessons)을 올린다
+lessons/out/*
