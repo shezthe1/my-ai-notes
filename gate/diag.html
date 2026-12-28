@@ -6,6 +6,8 @@
 <title>한국어 도전</title>
 <script src="ks.js"></script>
 <script src="diag/g12.js"></script>
+<script src="diag/g34.js"></script>
+<script src="diag/g56.js"></script>
 <style>
 :root{--or:#fe5e02;--or2:#e2530a;--or-50:#fff4ec;--ink:#1f2b37;--ink2:#56606b;--ink3:#8a929b;--line:#dbe3ec;--paper:#f3f7fb;--L:#3f8fd8;--S:#ef7a2f;--R:#2f9e70;--W:#8b63d6;--Ls:#e6f1fc;--Ss:#fdeee3;--Rs:#e3f4ec;--Ws:#efe9fa}
 *{box-sizing:border-box}
@@ -134,7 +136,7 @@ textarea{font-family:inherit}
    진단 결과(수준)는 학생에게 보이지 않는다. 교사 화면(class.html 진단 결과)에서만 본다. */
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), E = KS.esc;
 const PREVIEW = Q.get('preview'), HWID = Q.get('hw'), ST = +Q.get('st'), BACK = Q.get('back');
-const H = PREVIEW ? { id: 'preview', bank: 'g12', areas: [PREVIEW] } : KS.hw(HWID);
+const H = PREVIEW ? { id: 'preview', bank: Q.get('bank') || 'g12', areas: [PREVIEW] } : KS.hw(HWID);
 const B = KS.diagBank(H), AN = KS.DAREA, AC = { L: 'var(--L)', S: 'var(--S)', R: 'var(--R)', W: 'var(--W)' };
 let sub = PREVIEW ? null : KS.sub(HWID, ST);
 if (!sub && !PREVIEW) sub = { hw: HWID, st: ST, kind: 'diag', startedAt: Date.now(), areas: {}, judge: {} };
@@ -196,7 +198,7 @@ const AICON = {
 };
 const TROPHY = '<svg class="trophy" viewBox="0 0 120 120"><path d="M30 14h60v26a30 30 0 0 1-60 0z" fill="#ffc83d"/><path d="M30 20H14v8a18 18 0 0 0 18 18M90 20h16v8a18 18 0 0 1-18 18" fill="none" stroke="#f0a81e" stroke-width="7"/><path d="M52 68h16v16H52z" fill="#f0a81e"/><rect x="36" y="84" width="48" height="12" rx="4" fill="#e29512"/><rect x="28" y="96" width="64" height="12" rx="5" fill="#c97f0a"/><path d="M44 22v18a16 16 0 0 0 8 14" fill="none" stroke="#fff3c4" stroke-width="6" stroke-linecap="round"/><path d="M60 26l4 8 9 1-6 6 1 9-8-4-8 4 1-9-6-6 9-1z" fill="#fff"/></svg>';
 const imgOf = id => id.startsWith('svg:') ? PICTO[id.slice(4)] : `<img src="diag/img/${id}.webp" alt="" draggable="false">`;
-const optObj = s => { const i = s.indexOf('|'); return i > 0 && /^(svg:|[LSRW]-)/.test(s) ? { img: s.slice(0, i), tx: s.slice(i + 1) } : { tx: s } };
+const optObj = s => { const i = s.indexOf('|'); return i > 0 && /^(svg:|\d\d\/|[LSRW]-)/.test(s) ? { img: s.slice(0, i), tx: s.slice(i + 1) } : { tx: s } };
 function confetti() { const c = document.createElement('div'); c.className = 'conf'; const col = ['#fe5e02', '#ffc83d', '#3f8fd8', '#2f9e70', '#8b63d6', '#e0322c'];
   c.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${col[i % 6]};animation-delay:${Math.random() * .9}s;animation-duration:${1.8 + Math.random() * 1.4}s"></i>`).join(''); $('body').appendChild(c); setTimeout(() => c.remove(), 4000) }
 

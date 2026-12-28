@@ -236,7 +236,7 @@ const TOOL_ZIP='files/한국어능력진단도구(초등).zip';
 function openTool(){const on=!window.LESSONS&&!window.NO_CLASS;
   modal.innerHTML=`<div class="mHead"><h2>한국어능력 초기진단 도구</h2><div class="id">초1~6 듣기·말하기·읽기·쓰기 체크리스트 진단도구예요.</div><button class="x" onclick="closeM()" aria-label="닫기">${CLOSE}</button></div>
   <div class="tools"><a class="tool${window.LESSONS?' off':''}" ${window.LESSONS?'':`href="${TOOL_ZIP}" download="한국어능력진단도구(초등).zip"`}><span class="ti">${svg('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',30)}</span><b>파일로 받기</b><small>진단도구 PDF 12종(초1~6 · 4영역)을 압축 파일로 내려받아요. 선생님이 학생과 마주 앉아 체크리스트로 진단할 때 써요.</small><em>${window.LESSONS?'사이트에서 받을 수 있어요':'ZIP · 약 41MB'}</em></a>
-  <a class="tool${on?'':' off'}" ${on?'href="class.html#diag"':''}><span class="ti">${svg('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>',30)}</span><b>온라인으로 진단하기</b><small>학생에게 QR로 보내면 태블릿에서 혼자 풀어요. 영역마다 최대 12문항, 결과(수준)는 선생님 화면에만 보여요.</small><em>${on?'초1~2 먼저 제공 · 초3~6 준비 중':'사이트에서만 쓸 수 있어요'}</em></a></div>`;
+  <a class="tool${on?'':' off'}" ${on?'href="class.html#diag"':''}><span class="ti">${svg('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/>',30)}</span><b>온라인으로 진단하기</b><small>학생에게 QR로 보내면 태블릿에서 혼자 풀어요. 영역마다 최대 12문항, 결과(수준)는 선생님 화면에만 보여요.</small><em>${on?'초1~2 · 초3~4 · 초5~6':'사이트에서만 쓸 수 있어요'}</em></a></div>`;
   showM()}
 const _p=new URLSearchParams(location.search);
 if(_p.get('dlv')){_p.get('dlv').split(',').forEach(x=>{const[a,l]=x.split(':');if(a in D.lv)D.lv[a]=+l});if(_p.get('g'))S.g=_p.get('g');setTimeout(openDiag,0)}

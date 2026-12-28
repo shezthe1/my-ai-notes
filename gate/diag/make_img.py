@@ -1,11 +1,14 @@
 # 진단 문항(diag/g12.js)에 쓰인 그림만, PDF에서 뽑은 원본(코드_번호.png)에서 골라 webp로 저장한다.
 # 카드의 파란 테두리와 흰 여백을 잘라 그림만 크게 남긴다.
-# python3 diag/make_img.py <PDF에서 뽑은 그림 폴더>
+# python3 diag/make_img.py <PDF에서 뽑은 그림 폴더> [g34|g56]
+# 초3~4·초5~6은 학년군 PDF에서 뽑은 그림 폴더를 주고, 그림은 img/34/·img/56/에 저장한다(같은 코드라도 그림이 달라서)
 import re, sys, os
 import numpy as np
 from PIL import Image
 src = sys.argv[1]; D = os.path.dirname(os.path.abspath(__file__))
-ids = sorted(set(re.findall(r"'([LSRW]-\d-\d-\d_\d+)", open(f'{D}/g12.js', encoding='utf-8').read())))
+bank = sys.argv[2] if len(sys.argv) > 2 else 'g12'; pre = '' if bank == 'g12' else bank[1:] + '/'
+ids = sorted(set(re.findall(r"'" + re.escape(pre) + r"([LSRW]-\d-\d-\d_\d+)", open(f'{D}/{bank}.js', encoding='utf-8').read())))
+os.makedirs(f'{D}/img/{pre}', exist_ok=True)
 
 def frame_in(a):
     """카드 테두리(파란 선) 안쪽 영역. 네 변에서 안쪽으로 훑어 처음 만나는 파란 선의 위치(중앙값)를 찾는다."""
@@ -42,5 +45,5 @@ for g, members in groups.items():
         im, p = crops[i], 10
         im = im.crop((max(u[0] - p, 0), max(u[1] - p, 0), min(u[2] + p, im.width), min(u[3] + p, im.height)))
         im.thumbnail((640, 640), Image.LANCZOS)
-        im.save(f'{D}/img/{i}.webp', 'WEBP', quality=84, method=6)
+        im.save(f'{D}/img/{pre}{i}.webp', 'WEBP', quality=84, method=6)
 print(len(ids), 'images')

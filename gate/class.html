@@ -9,6 +9,8 @@
 <script src="vendor/qrcode.js"></script>
 <script src="ks.js"></script>
 <script src="diag/g12.js"></script>
+<script src="diag/g34.js"></script>
+<script src="diag/g56.js"></script>
 </head>
 <body>
 <div id="head"></div>
@@ -270,7 +272,7 @@ function diagCard(h) {
     <div class="lft">${badge}<div class="part">진단 완료<b>${subs}<small> / ${tg.length}</small></b><div class="pbar"><i style="width:${tg.length ? subs / tg.length * 100 : 0}%"></i></div></div></div>
     <div><div class="crumb"><span class="chip a">진단</span><span>${E(B.grade)} · ${h.areas.map(a => DAN[a]).join(' · ')}</span>${wait ? `<span class="chip" style="background:#fff3e0;color:#c26a00">판정 대기 ${wait}</span>` : ''}</div>
       <h5>${E(h.title)}</h5><div class="per">${KS.fmt(h.start)} ~ ${KS.fmt(h.end)} · 영역마다 보통 4~8문항(최대 12), 미도달이면 그 자리에서 끝${h.targets ? ` · 받는 학생 ${tg.length}명` : ''}</div>
-      <div class="btns"><button class="ibtn s g" onclick="window.open('diag.html?preview=${h.areas[0]}','diag-view')">미리 풀어 보기</button><button class="ibtn s" onclick="location.hash='r=${h.id}'">진단 결과 보기</button></div></div>
+      <div class="btns"><button class="ibtn s g" onclick="window.open('diag.html?preview=${h.areas[0]}&bank=${h.bank || 'g12'}','diag-view')">미리 풀어 보기</button><button class="ibtn s" onclick="location.hash='r=${h.id}'">진단 결과 보기</button></div></div>
     <div class="rt"><button class="qbtn" title="이 진단 QR" onclick="qrM('${h.id}')">${ICON.qr}</button>
       <div class="btns">${st === 'done' ? `<button class="ibtn s g" onclick="reopen('${h.id}')">다시 열기</button>` : `<button class="ibtn s g" onclick="dateM('${h.id}')">마감 변경</button><button class="ibtn s r" onclick="closeHw('${h.id}')">진단 종료</button>`}</div></div></div>`
 }
@@ -278,10 +280,10 @@ let DS = null;
 function diagSendM() {
   const now = new Date(), end = new Date(Date.now() + 7 * 864e5); end.setHours(23, 0, 0, 0);
   DS = { g: 'g12', areas: new Set(DA), who: 'all', pick: new Set(C.members.map(m => m.no)) }; SEND = DS;
-  const G = [['g12', '초1~2', true], ['g34', '초3~4', false], ['g56', '초5~6', false]];
+  const G = [['g12', '초1~2', true], ['g34', '초3~4', true], ['g56', '초5~6', true]];
   openM(`<div class="mHead"><h2>한국어 진단 보내기</h2><p>한국어능력 초기진단을 학생이 태블릿으로 풉니다. <b>진단 결과(수준)는 선생님 화면에만 보여요.</b></p><button class="x" onclick="closeM()" aria-label="닫기">✕</button></div>
   <div class="mBody">
-  <div class="frow"><label>학년군</label><div class="radio">${G.map(([k, t, on]) => `<button class="${k === DS.g ? 'on' : ''}" ${on ? '' : 'disabled style="opacity:.45;cursor:default" title="준비 중"'}>${t}${on ? '' : ' (준비 중)'}</button>`).join('')}</div></div>
+  <div class="frow"><label>학년군</label><div class="radio">${G.map(([k, t, on]) => `<button class="${k === DS.g ? 'on' : ''}" ${on ? `onclick="DS.g='${k}';[...this.parentNode.children].forEach(b=>b.classList.toggle('on',b===this))"` : 'disabled style="opacity:.45;cursor:default" title="준비 중"'}>${t}${on ? '' : ' (준비 중)'}</button>`).join('')}</div></div>
   <div class="frow"><label>영역</label><div><div class="chk" id="dAreas">${DA.map(a => `<label class="on"><input type="checkbox" checked onchange="DS.areas[this.checked?'add':'delete']('${a}');this.parentNode.classList.toggle('on',this.checked)">${DAN[a]}</label>`).join('')}</div>
     <small style="display:block;margin-top:8px;color:var(--ink3);font-size:13px">수준마다 대표 문항 2개를 먼저 묻고, 결과가 갈릴 때만 1개를 더 물어요. 영역마다 보통 4~8문항(최대 12)이고, 한 수준을 넘지 못하면 그 영역은 바로 끝나요.<br>학생은 고른 캐릭터와 함께 듣기→말하기→읽기→쓰기 차례로 도전하고, 영역을 마칠 때마다 ‘완료’ 도장을 받아요.</small></div></div>
   <div class="frow"><label>받는 학생</label><div><div class="radio" id="fWho">${[['all', `전체 ${C.members.length}명`], ['multi', `다문화 학생만 ${C.members.filter(m => m.multi).length}명`], ['pick', '직접 고르기']].map(([k, t]) => `<button class="${k === 'all' ? 'on' : ''}" onclick="who('${k}')">${t}</button>`).join('')}</div><div class="mgrid" id="fPick" style="display:none"></div></div></div>
@@ -305,7 +307,7 @@ function diagReport(h) {
   const wait = rows.reduce((k, r) => k + r.xs.reduce((j, x) => j + x.r.pend, 0), 0);
   const dist = a => [0, 1, 2, 3, 4].map(l => rows.filter(r => { const x = r.xs.find(x => x.a === a); return x && x.r.done && !x.r.wait && x.r.level === l }));
   $('main').innerHTML = `<div class="rhead"><button class="back" onclick="location.hash=''" aria-label="뒤로">←</button><h2>진단 결과</h2><span class="sp"></span>
-    <button class="ibtn s g" onclick="window.open('diag.html?preview=${h.areas[0]}','diag-view')">미리 풀어 보기</button><button class="ibtn s g" onclick="print()">인쇄</button><button class="ibtn s g" onclick="copyLink('${h.id}')">학생 링크 복사</button><button class="ibtn s r" onclick="delHw('${h.id}')">삭제</button></div>
+    <button class="ibtn s g" onclick="window.open('diag.html?preview=${h.areas[0]}&bank=${h.bank || 'g12'}','diag-view')">미리 풀어 보기</button><button class="ibtn s g" onclick="print()">인쇄</button><button class="ibtn s g" onclick="copyLink('${h.id}')">학생 링크 복사</button><button class="ibtn s r" onclick="delHw('${h.id}')">삭제</button></div>
   <div class="rtitle" data-a="진단"><div style="flex:1"><div class="crumb" style="display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink3)"><span class="chip a">진단</span>${E(B.grade)} · ${h.areas.map(a => DAN[a]).join(' · ')}</div>
     <h3>${E(h.title)} <span class="dd" style="vertical-align:middle;font-size:13px">${KS.state(h) === 'done' ? '종료' : KS.dday(h)}</span></h3>
     <div class="per" style="font-size:13px;color:var(--ink3);margin-top:6px">${KS.fmt(h.start)} ~ ${KS.fmt(h.end)} · 이 결과는 선생님 화면에만 보여요(학생 화면에는 수준이 나오지 않아요)</div></div>
