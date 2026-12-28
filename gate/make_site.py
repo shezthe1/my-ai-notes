@@ -1,5 +1,5 @@
 """사내 배포용 사이트 폴더·zip을 만든다(Netlify 드롭 등에 그대로 올림).
-게이트(만든 차시만 열림) + 수업 6개 + 활동지 + 클래스 과제 시안(class.html·join.html) + 한국어 진단(diag.html).
+게이트(204차시) + 수업 HTML + 활동지 + 클래스 과제 시안(class.html·join.html) + 한국어 진단(diag.html).
 실행: python3 gate/make_site.py <출력 폴더> <활동지 폴더> [진단도구 zip]
 진단도구 zip(한국어능력진단도구(초등).zip, 약 41MB)은 저장소에 넣지 않는다. 주면 files/ 아래에 넣어 [진단도구 → 파일로 받기]가 받게 한다."""
 import os, shutil, sys, zipfile
