@@ -25,13 +25,18 @@ def mixed(xs, avoid):  # avoid와 다른 순서로 섞기
 
 def cards(title, ins, items, g): return dict(type='cards', title=title, ins=ins, items=items, _g=g)
 
+def plain(t):
+    """화면 글(<b>·<br> 등) → 읽어 줄 말: 태그를 빼고 줄바꿈은 띄어쓰기로"""
+    return re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', re.sub(r'<br\s*/?>', ' ', t))).strip()
+
 def quiz(title, ins, rounds, g, ok=None, bad=None, silent=False, text='잘 듣고 알맞은 것을 눌러 보세요.'):
     """rounds: (말할 내용, 보기, 정답) 또는 (화면 글, 말할 내용, 보기, 정답). 정답은 하나면 문자열, 여럿이면 리스트"""
     R = []
     for r in rounds:
         if len(r) == 3: t, s, o, a = (text if text else r[0]), r[0], r[1], r[2]   # text=None: 상황 글을 화면에도 보인다
         else: t, s, o, a = r
-        if len(r) == 4 and t.endswith('?') and t not in s: s = f'{s} {t}'   # 화면에 보인 물음도 이어서 읽어 준다
+        if len(r) == 4 and t.endswith('?') and plain(t) not in plain(s): s = f'{s} {plain(t)}'   # 화면에 보인 물음도 이어서 읽어 준다
+        s = plain(s)
         a = [a] if isinstance(a, str) else list(a)
         R.append(dict(say=dict(text=t, speech=s), options=list(o), answer=a))
     d = dict(type='quiz', title=title, ins=ins, rounds=R,
@@ -41,7 +46,7 @@ def quiz(title, ins, rounds, g, ok=None, bad=None, silent=False, text='잘 듣�
 
 def read(title, ins, rounds, g, ok=None, bad=None):
     """읽기 문제: rounds = (화면에 보이는 글·물음, 보기, 정답). 소리는 저절로 나지 않고 스피커를 누르면 읽어 준다"""
-    return quiz(title, ins, [(t, re.sub(r'<[^>]+>', ' ', t), o, a) for t, o, a in rounds], g, ok, bad, silent=True)
+    return quiz(title, ins, [(t, plain(t), o, a) for t, o, a in rounds], g, ok, bad, silent=True)
 
 def rec(mode, title, ins, items, g, ask=None):
     d = dict(type='record', mode=mode, title=title, ins=ins, items=items, _g=g)
@@ -75,7 +80,7 @@ def arrange(title, ins, rounds, g, lst=False, silent=False, ok=None, bad=None):
         if isinstance(r, tuple): say, ans = r
         else: say, ans = None, r
         q = dict(chips=mixed(ans, ans), answer=list(ans))
-        if say: q['say'] = dict(text=say, speech=re.sub(r'<[^>]+>', ' ', say)) if silent else dict(text='잘 듣고 차례대로 놓아 보세요.', speech=say)
+        if say: q['say'] = dict(text=say, speech=plain(say)) if silent else dict(text='잘 듣고 차례대로 놓아 보세요.', speech=say)
         if lst: q['list'] = True
         R.append(q)
     d = dict(type='arrange', title=title, ins=ins, rounds=R, ok=ok or '정답이에요! 차례대로 잘 놓았어요.',

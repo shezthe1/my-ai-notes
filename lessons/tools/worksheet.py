@@ -3,7 +3,7 @@
   그림폴더: tools/render_order.js가 뽑은 order_글자.png(쓰는 순서 그림)가 있는 곳
 한글 2014 이상에서 열린다. .hwp가 필요하면 한글에서 '다른 이름으로 저장'.
 활동 종류: cards · quiz · choose · example · order · record(repeat·name·qa·review·read) · match · trace(trace·free) · arrange · write."""
-import json, sys, os, io
+import json, sys, os, io, re
 from PIL import Image, ImageDraw
 from hwpx import HwpxDocument
 
@@ -35,6 +35,10 @@ ST = {
     'name': run(font=SANS, size=12, bold=True, color='#22313F'),
     'model': run(font=SERIF, size=44, bold=True, color='#22313F'),
     'glyph': run(font=SANS, size=34, bold=True, color='#22313F'),
+    'text': run(font=SANS, size=12, color='#22313F'),                       # 읽기 글(보통)
+    'text_b': run(font=SANS, size=12, bold=True, color='#22313F'),          # 읽기 글에서 <b> 부분
+    'text_u': run(font=SANS, size=12, underline=True, color='#22313F'),
+    'text_bu': run(font=SANS, size=12, bold=True, underline=True, color='#22313F'),
 }
 
 PX = {}  # 그림 id → 원본 픽셀 크기
@@ -63,6 +67,24 @@ def para(text='', style='ins', align=None, before=0, after=3):
     if text: p.add_run(text, char_pr_id_ref=ST[style])
     doc.styles.apply_paragraph_format(paragraphs=[p], alignment=align, spacing_before_pt=before, spacing_after_pt=after)
     return p
+
+# 수업 화면의 글에는 <b>(굵게)·<u>(밑줄)·<br>(줄바꿈)이 들어 있다. 활동지에는 태그를 글자로 쓰지 않고 서식으로 바꾼다
+def rich(text, prefix='', after=2):
+    lines = re.split(r'<br\s*/?>', text)
+    for n, ln in enumerate(lines):
+        p = doc.add_paragraph('', include_run=False)
+        if prefix and n == 0: p.add_run(prefix, char_pr_id_ref=ST['text_b'])
+        b = u = False
+        for tok in re.split(r'(</?[a-zA-Z]+[^>]*>)', ln):
+            if not tok: continue
+            m = re.fullmatch(r'<(/?)([a-zA-Z]+)[^>]*>', tok)
+            if m:
+                on = not m.group(1); tag = m.group(2).lower()
+                if tag in ('b', 'strong', 'em'): b = on
+                elif tag == 'u': u = on
+                continue
+            p.add_run(tok, char_pr_id_ref=ST['text' + ('_' if b or u else '') + ('b' if b else '') + ('u' if u else '')])
+        doc.styles.apply_paragraph_format(paragraphs=[p], spacing_after_pt=after if n == len(lines) - 1 else 0, keep_with_next=True)
 
 def cell_text(tb, r, c, text, style, align='CENTER'):
     p = tb.cell(r, c).paragraphs[0]; p.text = ''
@@ -145,6 +167,8 @@ def no_border():
 INS = {'cards': '그림과 글자를 보고 소리 내어 읽은 다음, 읽은 것에 ○ 하세요.',
        'quiz': '선생님(화면)이 읽어 주는 말을 잘 듣고, 알맞은 것에 ○ 하세요.',
        'quiz2': '선생님(화면)이 읽어 주는 말을 잘 듣고, 두 가지를 골라 ○ 하세요.',
+       'readq': '글을 읽고, 알맞은 것에 ○ 하세요.',
+       'readq2': '글을 읽고, 알맞은 것을 모두 골라 ○ 하세요.',
        'choose': '선생님의 안내를 잘 듣고, 필요한 물건을 모두 골라 ○ 하세요.',
        'example': '선생님의 안내를 잘 듣고, 펴야 할 쪽수를 쓰고 준비할 물건에 ○ 하세요.',
        'order': '선생님의 말을 잘 듣고, 들은 순서대로 (   ) 안에 1, 2, 3을 쓰세요.',
@@ -165,9 +189,9 @@ for k, a in enumerate(L['acts'], 1):
             obj_or_glyph(tb, 0, c, x, w); cell_text(tb, 1, c, '(      )', 'cell')
     elif t == 'quiz':
         multi = any(len(q['answer']) > 1 for q in a['rounds'])
-        act_head(k, a, INS['quiz2' if multi else 'quiz'])
+        act_head(k, a, INS[('readq' if a.get('silent') else 'quiz') + ('2' if multi else '')])
         for i, q in enumerate(a['rounds'], 1):
-            if a.get('silent'): para(f"{i}) {q['say']['text']}", 'name', after=2)   # 읽기 문제는 글을 싣는다
+            if a.get('silent'): rich(q['say']['text'], f'{i}) ')   # 읽기 문제는 글을 싣는다
             options_row(q['options'], label=None if a.get('silent') else f'{i})'); para('', after=2)
     elif t == 'choose':
         act_head(k, a, INS['choose']); options_row(a['options'])
@@ -259,7 +283,7 @@ for k, a in enumerate(L['acts'], 1):
         lst = any(q.get('list') for q in a['rounds'])
         act_head(k, a, '카드를 읽고 알맞은 차례대로 (   ) 안에 번호를 쓰세요.' if lst else '낱말 카드를 알맞은 차례로 이어 문장을 만들어 쓰세요.')
         for i, q in enumerate(a['rounds'], 1):
-            if q.get('say') and a.get('silent'): para(q['say']['text'], 'name', after=2)
+            if q.get('say') and a.get('silent'): rich(q['say']['text'])
             if q.get('list'):
                 tb = table(len(q['chips']), [16, 164], [11] * len(q['chips']))
                 for r, c_ in enumerate(q['chips']): cell_text(tb, r, 0, '(    )', 'cell'); cell_text(tb, r, 1, c_, 'cell', 'LEFT')
@@ -271,9 +295,19 @@ for k, a in enumerate(L['acts'], 1):
     elif t == 'write':
         act_head(k, a, '물음을 읽고 알맞게 써 보세요.')
         for i, q in enumerate(a['rounds'], 1):
-            para(f"{i}) {q['q']}", 'name', after=2)
-            if q.get('frame'): para(q['frame'].replace('___', '(                    )').replace('__', '(            )'), 'cell', after=2)
-            lines(4 if q.get('big') else 2, 11); para('', after=2)
+            rich(q['q'], f'{i}) ')
+            fr = q['frame'].replace('___', '(                    )').replace('__', '(            )') if q.get('frame') else None
+            n = 4 if q.get('big') else 2
+            if q.get('pic') and q['pic'] in OBJ:   # 수업 화면에 그림이 있는 물음: 활동지에도 같은 그림을 왼쪽에 싣는다
+                rows = n + (1 if fr else 0); h = max(11, 30 / rows)
+                tb = table(rows, [40, 140], [h] * rows)
+                if rows > 1: tb.merge_cells(0, 0, rows - 1, 0)
+                it, pw, ph = pic_item(q['pic'], 34, h * rows - 4); cell_pic(tb, 0, 0, it, pw, ph)
+                if fr: cell_text(tb, 0, 1, fr, 'cell', 'LEFT')
+            else:
+                if fr: para(fr, 'cell', after=2)
+                lines(n, 11)
+            para('', after=2)
     else:
         raise SystemExit(f'활동지: 아직 다루지 않는 활동 종류 {t}')
 
